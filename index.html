@@ -154,7 +154,17 @@ body.picking main{padding-bottom:340px}
 [data-sec]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .quests{border-top:1px solid var(--line);padding-top:8px}.quest{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 #secBar{position:fixed;z-index:9;left:0;right:0;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:640px;max-height:70vh;overflow-y:auto;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 16px;box-shadow:0 -4px 20px rgba(0,0,0,.2)}
-@media print{body{background:#fff;color:#000}main,#toast,#timerFab,#pickBar,#timerPanel{display:none!important}#print{display:block;padding:20px}}
+#fab{width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;font-size:2rem;line-height:1}
+#fabMenu{position:fixed;z-index:15;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(146px + env(safe-area-inset-bottom,0px));display:flex;gap:14px}
+#fabMenu button{width:66px;height:66px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.85rem;line-height:1.2;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#fabMenu b{font-size:1.2rem}
+.questline{display:block;font-size:.8rem;font-weight:700;line-height:1.35}
+.wird[data-id] .info .questline{font-size:calc(.8rem*var(--k))}
+.task .line1,.task>.stack{display:flex}.task>.stack{flex-direction:column;margin-top:8px}.task .line1{align-items:center;gap:8px}.task .info{text-align:right;border:0;background:transparent}.task .info strong,.task .info span{display:block}.task.done strong{text-decoration:line-through;opacity:.6}
+#taskSheet{position:fixed;z-index:20;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#taskForm{background:var(--card);width:100%;max-width:640px;max-height:90vh;overflow-y:auto;box-sizing:border-box;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.idea>div:first-child{white-space:pre-wrap;overflow-wrap:anywhere}
+@media print{body{background:#fff;color:#000}main,#toast,#fabMenu,#taskSheet,#timerFab,#pickBar,#timerPanel{display:none!important}#print{display:block;padding:20px}}
 </style>
 </head><body>
 <main>
@@ -165,35 +175,31 @@ body.picking main{padding-bottom:340px}
     <div class="ring" id="ring" style="--p:0"><span id="pct">—</span></div>
   </header>
   <div class="card stack alert" id="installBar" hidden><div class="row"><strong class="grow">حط التطبيق على شاشة تليفونك</strong><button type="button" class="primary" id="installBtn">ثبّت</button><button type="button" id="installNo">مش دلوقتي</button></div><div class="mute" id="installHelp" hidden>أندرويد (Chrome): ⋮ ثم "إضافة إلى الشاشة الرئيسية". آيفون (Safari): زرار المشاركة ثم "إضافة إلى الشاشة الرئيسية".</div></div>
+  <div class="card stack alert" id="helpCard" hidden><strong>أهلاً بيك في أوراد 👋</strong><div class="row"><button type="button" class="primary grow" id="helpOpen">إزاي أستخدمه؟</button><button type="button" id="helpNo">تمام</button></div></div>
   <div class="stack" id="alerts" role="alert"></div>
   <nav class="tabs" id="tabs" aria-label="الأقسام الرئيسية"></nav>
-  <button type="button" class="primary" id="fab">+ ورد</button>
+  <div id="fabMenu" hidden><button type="button" id="addWird"><b>🔁</b>ورد</button><button type="button" id="addTask"><b>✓</b>مهمة</button></div>
+  <button type="button" class="primary" id="fab" aria-label="إضافة" aria-expanded="false">+</button>
   <div class="stack" id="vToday">
     <div class="row"><button id="prev">السابق</button><div class="grow" style="text-align:center"><strong id="dayLabel"></strong><div class="mute" id="hDate"></div><div class="mute" id="gDate"></div></div><button id="next">التالي</button></div>
     <div class="chips" id="todayChips"></div>
     <div id="searchBox" hidden><input type="text" id="search" placeholder="دوّر على ورد" aria-label="بحث"></div>
     <div class="chips" id="toggles"></div>
+    <div class="stack" id="late"></div>
     <div class="stack" id="list"></div>
+    <div class="stack" id="tasks"></div>
     <div class="stack" id="extra"></div>
   </div>
-  <div class="stack" id="vFollow" hidden><div class="stack" id="followSeg"></div><div class="stack" id="vWeek"></div><div class="stack" id="vMonth"></div></div>
-  <div class="stack" id="vGoals" hidden>
-    <div class="stack" id="goalsList"></div>
-    <form class="card stack" id="goalForm"><h2>هدف جديد</h2>
-      <label>اسم الهدف<input type="text" id="goalName" maxlength="60" required placeholder="مثلاً: قراءة 30 صفحة"></label>
-      <div class="mute">اكتب العدد أو الساعات أو الاتنين.</div><label class="row">إجمالي العدد <input type="number" id="goalTotal" min="0" max="1000000" inputmode="numeric"></label>
-      <label>الوحدة<input type="text" id="goalUnit" maxlength="20" placeholder="صفحة"></label>
-      <label class="row">إجمالي الساعات <input type="number" id="goalHours" min="0" max="10000" step="0.5" inputmode="decimal"></label>
-      <label>من<input type="date" id="goalStart" required></label><label>لحد<input type="date" id="goalEnd" required></label>
-      <label>القسم<select id="goalCat"></select></label>
-      <label class="row"><input type="checkbox" id="goalDist" checked> وزّعه على الأيام تلقائي</label>
-      <div class="mute" id="goalHint"></div>
-      <div><button class="primary" id="goalAdd">أضف الهدف</button></div>
-    </form>
+  <div class="stack" id="vFollow" hidden><div class="stack" id="followSeg"></div><div class="stack" id="vQuests"></div><div class="stack" id="vWeek"></div><div class="stack" id="vMonth"></div></div>
+  <div class="stack" id="vStore" hidden>
+    <form class="card stack" id="inboxForm"><h2>المخزن</h2><div class="mute">فكرة أو ورد جالك على بالك؟ سجله هنا وارجعله بعدين.</div>
+      <textarea id="inboxText" rows="2" maxlength="300" aria-label="اكتب الفكرة" placeholder="اكتب هنا..."></textarea><div><button class="primary">احفظ</button></div></form>
+    <div class="stack" id="inboxList"></div>
   </div>
   <div class="stack" id="vStats" hidden><div id="statsSeg"></div><div class="stack" id="vSum"></div><div class="stack" id="vHours"></div><div class="stack" id="vOne"></div><div class="stack" id="vCmp"></div><div class="stack" id="vFiles"></div></div>
   <form class="card stack" id="vAdd" hidden>
     <h2 id="formTitle">ورد جديد</h2>
+    <div class="mute" id="editNote" hidden>التعديل بيتحسب من النهارده، والأيام القديمة بتفضل زي ما هي.</div>
     <label>اسم الورد<input type="text" id="name" maxlength="60" required placeholder="مثلاً: ورد القراءة"></label>
     <div id="kindRow"><label class="row"><input type="radio" name="kind" id="kindGood" checked> ورد (عادة إيجابية أحاول أكتسبها)</label><label class="row"><input type="radio" name="kind" id="kindBad"> عادة سيئة (أحاول أتخلص منها)</label><div class="mute" id="badNote" hidden>هتعلّم عليها كل يوم تبعد فيه عنها.</div></div>
     <label class="row" id="expectRow">وقتك المتوقع للعدد ده بالدقايق (اختياري) <input type="number" id="expect" min="1" max="1440" inputmode="numeric"></label>
@@ -225,6 +231,7 @@ body.picking main{padding-bottom:340px}
     <div class="stack" id="catList"></div>
   </div>
   <div class="stack" id="vSet" hidden>
+    <div class="card stack"><h2>إزاي تستخدم أوراد</h2><div class="stack" id="help"></div></div>
     <div class="card stack"><h2>الشكل والمميزات</h2><div class="stack" id="looks"></div></div>
     <div class="card stack"><button type="button" class="primary" id="setInstall">ثبّت على الشاشة الرئيسية</button><div class="mute" id="setHelp" hidden></div></div>
     <div class="card stack"><h2>نسخة احتياطية</h2><div class="mute">بياناتك على الجهاز ده بس. نزّل نسخة كل فترة.</div><div><button type="button" class="primary" id="backup">نزّل نسخة</button></div>
@@ -255,6 +262,14 @@ body.picking main{padding-bottom:340px}
     <div class="mute" id="wNote" role="status"></div>
   </div>
 </div>
+<div id="taskSheet" role="dialog" aria-label="مهمة" hidden>
+  <form class="stack" id="taskForm"><h2 id="taskTitle">مهمة جديدة</h2>
+    <input type="text" id="taskText" maxlength="120" required placeholder="مثلاً: طلبات البيت" aria-label="المهمة">
+    <label>التاريخ (اختياري)<input type="date" id="taskDate"></label>
+    <label>قائمة جواها (اختياري، كل حاجة في سطر)<textarea id="taskItems" rows="4" maxlength="1500" placeholder="عيش&#10;لبن"></textarea></label>
+    <div class="row"><button class="primary grow">احفظ</button><button type="button" id="taskCancel">إلغاء</button></div>
+  </form>
+</div>
 <div id="print"></div>
 <script>addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.installPrompt=e});addEventListener('error',e=>{const s=document.getElementById('status');if(s&&e.message)s.textContent='حصلت مشكلة، ابعت صورة للرسالة دي: '+e.message+' ('+e.lineno+')'});</script>
 <script>
@@ -265,7 +280,7 @@ const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const date=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
 const add=(k,n)=>{const d=date(k);d.setDate(d.getDate()+n);return key(d)};
 const today=()=>key(new Date());
-const CATS='_cats',SET='_set',GOALS='_goals',MOODS='_days',TIME='_time';
+const CATS='_cats',SET='_set',GOALS='_goals',MOODS='_days',TIME='_time',TASKS='_tasks',INBOX='_inbox';
 let iconPick='';
 const ICON_SET=['','📖','🕌','🤲','📿','🏃','💪','📚','✍️','💻','🎨','🗣️','💧','🥗','😴','🧠','💼','⭐'];
 const COLORS=[['#3a759c','أزرق'],['#467d52','أخضر'],['#a65f38','طوبي'],['#75619e','بنفسجي'],['#a14f72','وردي'],['#7d6e27','زيتوني'],['#287b77','تركواز'],['#5d6b80','رمادي']];
@@ -310,26 +325,32 @@ function save(){
   catch(e){$('status').textContent='المتصفح مانع الحفظ. خد نسخة احتياطية قبل ما تقفل.'}
 }
 const entry=(h,k)=>({min:0,done:false,count:0,note:'',steps:[],...h.log[k]});
+/* a wird keeps what it asked for in the past, so editing it never rewrites old days */
+const at=(h,k)=>(h.hist&&h.hist.find(c=>k<=c.until))||h;
+function keepPast(old,into=old){
+  const until=add(today(),-1),list=into.hist||[],last=list[list.length-1];
+  if(started(old)<=until&&!(last&&last.until>=until))into.hist=[...list,{until,type:old.type,goal:old.goal,goal2:old.goal2,mode:old.mode,freq:old.freq,pick:old.pick,days:[...old.days],unit:old.unit,plan:old.plan||[]}];
+}
 const planAt=(h,k)=>{let p=h.plan[0];for(const x of h.plan)if(x[0]<=k)p=x;return p};
-const goalMin=(h,k=today())=>h.plan&&h.plan.length?planAt(h,k)[2]||0:h.type==='min'||h.type==='both'?h.goal:0;
-/* wirds made by a goal keep a dated history of their daily target */
-const goalCount=(h,k=today())=>{if(h.plan&&h.plan.length)return planAt(h,k)[1]||0;return h.type==='count'?h.goal:h.type==='both'?h.goal2:0};
+const goalMin=(h,k=today())=>{const c=at(h,k);return c.plan&&c.plan.length?planAt(c,k)[2]||0:c.type==='min'||c.type==='both'?c.goal:0};
+const goalCount=(h,k=today())=>{const c=at(h,k);if(c.plan&&c.plan.length)return planAt(c,k)[1]||0;return c.type==='count'?c.goal:c.type==='both'?c.goal2:0};
 const metMin=(h,k)=>goalMin(h,k)>0&&entry(h,k).min>=goalMin(h,k);
 const metCount=(h,k)=>goalCount(h,k)>0&&entry(h,k).count>=goalCount(h,k);
 function byAmount(h,k){
-  if(h.type==='both'){const m=metMin(h,k),c=metCount(h,k);return h.mode==='min'?m:h.mode==='count'?c:h.mode==='any'?m||c:m&&c}
+  const s=at(h,k);
+  if(s.type==='both'){const m=metMin(h,k),c=metCount(h,k);return s.mode==='min'?m:s.mode==='count'?c:s.mode==='any'?m||c:m&&c}
   return metMin(h,k)||metCount(h,k);
 }
 /* which target was reached that day, for wirds that have both */
 const KINDS={min:'وقت',count:'عدد',both:'الاتنين'};
-const kindOf=(h,k)=>h.type!=='both'?'':metMin(h,k)?(metCount(h,k)?'both':'min'):metCount(h,k)?'count':'';
+const kindOf=(h,k)=>at(h,k).type!=='both'?'':metMin(h,k)?(metCount(h,k)?'both':'min'):metCount(h,k)?'count':'';
 const isDone=(h,k)=>entry(h,k).done||byAmount(h,k);
-const scheduled=(h,k)=>!(h.end&&k>h.end)&&(h.freq!==0||h.days.includes(date(k).getDay()));
+const scheduled=(h,k)=>{const c=at(h,k);return !(h.end&&k>h.end)&&(c.freq!==0||c.days.includes(date(k).getDay()))};
 const started=h=>Object.keys(h.log).reduce((a,b)=>b<a?b:a,h.created);
-const counts=(h,k)=>h.freq>=0&&k>=started(h)&&k<=today()&&scheduled(h,k);
+const counts=(h,k)=>at(h,k).freq>=0&&k>=started(h)&&k<=today()&&scheduled(h,k);
 const weekDone=(h,ws)=>[0,1,2,3,4,5,6].filter(n=>isDone(h,add(ws,n))).length;
 /* flexible wirds are judged per week; the creation week only asks for the days it had */
-function weekDue(h,ws){const first=started(h);if(h.freq<=0||add(ws,6)<first||ws>today()||(h.end&&ws>h.end))return 0;let n=0;for(let i=0;i<7;i++)if(add(ws,i)>=first)n++;return Math.min(h.freq,n)}
+function weekDue(h,ws){const first=started(h),freq=at(h,ws).freq;if(freq<=0||add(ws,6)<first||ws>today()||(h.end&&ws>h.end))return 0;let n=0;for(let i=0;i<7;i++)if(add(ws,i)>=first)n++;return Math.min(freq,n)}
 function streak(h){if(h.freq<0)return 0;let n=0;const first=started(h);
   if(h.freq){let w=weekStart(today());if(weekDone(h,w)<weekDue(h,w))w=add(w,-7);
     for(;add(w,6)>=first&&weekDone(h,w)>=weekDue(h,w);w=add(w,-7))n++;return n}
@@ -371,7 +392,7 @@ function edit(id){const h=habits[id];editing=id;tab='vAdd';$('name').value=h.nam
 function nav(title,sub,prev,next,atEnd){
   const mid=el('div',{className:'grow'},el('h2',{textContent:title}),fold('range','من يوم كام لكام',el('div',{className:'mute',textContent:sub})));mid.style.textAlign='center';
   const n=btn('التالي',next);n.disabled=atEnd;return el('div',{className:'row'},btn('السابق',prev),mid,n)}
-const empty=()=>el('div',{className:'card mute',textContent:'ضيف ورد الأول من زرار "+ ورد جديد".'});
+const empty=()=>el('div',{className:'card mute',textContent:'ضيف ورد الأول من زرار +.'});
 const span=(a,b)=>greg(a)+' – '+greg(b)+' | '+hijri(a)+' – '+hijri(b);
 const head=(id,h)=>el('div',{className:'row'},el('span',{className:'dot'}),el('strong',{className:'grow',textContent:label(h)}));
 function renderWeek(){
@@ -446,8 +467,7 @@ function chart(){
 function totals(list,from,to){
   let due=0,done=0,min=0;
   for(const i of list){const h=habits[i];
-    for(let k=from;k<=to&&k<=today();k=add(k,1)){min+=entry(h,k).min;if(!h.freq&&counts(h,k)){due++;if(isDone(h,k))done++}}
-    if(h.freq<=0)continue;
+    for(let k=from;k<=to&&k<=today();k=add(k,1)){min+=entry(h,k).min;if(!at(h,k).freq&&counts(h,k)){due++;if(isDone(h,k))done++}}
     /* a week belongs to the period holding its Tuesday */
     for(let w=weekStart(from);w<=to;w=add(w,7)){const mid=add(w,3);if(mid<from||mid>to)continue;const n=weekDue(h,w);due+=n;done+=Math.min(n,weekDone(h,w))}}
   return{due,done,min,pct:due?Math.round(done/due*100):null};
@@ -541,12 +561,12 @@ function renderSecBar(){
 function formUI(){
   const bad=$('kindBad').checked,type=bad?'check':$('type').value==='either'?'both':$('type').value;
   const freqNow=bad?0:Number($('freq').value),timed=type==='min'||type==='both';
-  $('goalRow').hidden=type==='check';$('goal').required=type!=='check'&&!(editing&&habits[editing]&&habits[editing].fromGoal);
+  $('goalRow').hidden=type==='check';$('goal').required=type!=='check';
   $('goal2Row').hidden=type!=='both';$('goal2').required=type==='both';
   $('unitRow').hidden=type!=='count'&&type!=='both';$('expectRow').hidden=type!=='count';
   $('goalLabel').textContent=timed?'هدف الدقايق في اليوم':'العدد المطلوب في اليوم';
   $('daysRow').hidden=bad||freqNow<0;$('typeLabel').hidden=$('freqLabel').hidden=bad;$('badNote').hidden=!bad;
-  $('kindRow').hidden=!!(editing&&habits[editing]&&habits[editing].fromGoal);
+  $('kindRow').hidden=false;$('editNote').hidden=!editing;
   $('daysLabel').textContent=freqNow>0?'حدد الأيام (اختياري): اختار '+freqNow+' أو سيبها فاضية. اخترت '+pickDays.size:'أيام الورد';
   swatches($('colors'),color,n=>{color=n;formUI()});
   const inCat=!!$('cat').value;$('colorRow').hidden=inCat;$('colorNote').hidden=!inCat;
@@ -558,9 +578,9 @@ function formUI(){
   $('days').replaceChildren(...DAYS.map(([n,l])=>{const b=btn(l,()=>{set.has(n)?set.delete(n):set.add(n);formUI()});b.setAttribute('aria-pressed',set.has(n));b.disabled=freqNow>0&&!set.has(n)&&set.size>=freqNow;return b}));
 }
 function resetForm(){editing=null;iconPick='';$('vAdd').reset();color=ids().length%COLORS.length;picked=new Set(DAYS.map(d=>d[0]));pickDays=new Set();formUI()}
-$('cancel').onclick=()=>{resetForm();tab='vToday';render()};
+$('cancel').onclick=()=>{fromInbox='';resetForm();tab='vToday';render()};
 $('type').onchange=$('freq').onchange=$('cat').onchange=$('kindGood').onchange=$('kindBad').onchange=formUI;
-$('fab').onclick=()=>{const c=tab==='vSections'?openSub||openCat:catFilter!=='all'?catFilter:'';addHere(c||'')};
+$('fab').onclick=()=>fabMenu($('fabMenu').hidden);
 const shift=n=>{if(!ready)return;habits[SET]={...habits[SET],hijri:Math.max(-2,Math.min(2,hOff()+n))};save(SET);render()};
 $('hMinus').onclick=()=>shift(-1);$('hPlus').onclick=()=>shift(1);
 $('catForm').onsubmit=e=>{e.preventDefault();const name=$('catName').value.trim();if(!ready||!name)return;
@@ -582,13 +602,20 @@ $('vAdd').onsubmit=e=>{
   const old=habits[id]||{created:today(),log:{},timer:null,order:Date.now()};
   const clamp=(v,max)=>Math.max(1,Math.min(max,Math.round(Number(v)||1)));
   const length=$('challenge').value?clamp($('challenge').value,1000):0;
-  const extra={size:old.size||0,expect:$('expect').value?clamp($('expect').value,1440):0,icon:iconPick,steps:$('steps').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20),end:length?add(old.created,length-1):''};
+  const extra={noAsk:!!old.noAsk,nudge:old.nudge||'',size:old.size||0,expect:$('expect').value?clamp($('expect').value,1440):0,icon:iconPick,steps:$('steps').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20),end:length?add(old.created,length-1):''};
   habits[id]={...old,name,type,goal:type==='check'?0:clamp($('goal').value,type==='count'?100000:1440),goal2:type==='both'?clamp($('goal2').value,100000):0,mode:choice==='either'?'any':['min','count'].includes(old.mode)&&choice==='both'?old.mode:'all',bad,
     unit:$('unit').value.trim(),freq,pick,color,time:$('time').value,remind:$('remind').checked&&!!$('time').value,days:days.length?days:DAYS.map(d=>d[0]),cat:$('cat').value,
     calMin:$('calMin').value?clamp($('calMin').value,1440):0,calUntil:$('calUntil').value,calNote:$('calNote').value.trim(),...extra};
-  /* a goal's wird keeps the targets the goal gave it */
-  if(old.fromGoal)Object.assign(habits[id],{type:old.type,goal:old.goal,freq:old.freq,days:old.days,plan:old.plan,end:old.end});
-  save(id);if(toCal)open(calLink(habits[id]).href,'_blank','noopener');resetForm();tab='vToday';render();
+  const next=habits[id];next.hist=old.hist||[];next.quests=old.quests||[];next.plan=old.plan||[];
+  if(editing){
+    const shape=c=>JSON.stringify([c.type,c.goal,c.type==='both'?c.goal2:0,c.type==='both'?c.mode:'all',c.freq,c.freq===0?[...c.days].sort():[],c.unit]);
+    if(shape(old)!==shape(next)){
+      keepPast(old,next);
+      next.plan=[];next.nudge=today();
+    }
+  }else Object.assign(next,{hist:[],quests:[],plan:[]});
+  next.fromGoal=false;
+  save(id);dropFromInbox();if(toCal)open(calLink(habits[id]).href,'_blank','noopener');resetForm();tab='vToday';render();
 };
 $('prev').onclick=()=>{sel=add(sel,-1);render()};
 $('next').onclick=()=>{if(sel<today()||canSee(add(sel,1))){sel=add(sel,1);render()}};
@@ -614,24 +641,43 @@ setInterval(()=>{
 const isDay=v=>/^\d{4}-\d\d-\d\d$/.test(v),num=v=>Math.max(0,Number(v)||0);
 function clean(h,id){
   if(id===CATS)return{list:(h.list||[]).map((c,n)=>({id:String(c.id),name:String(c.name),color:COLORS[c.color]?Number(c.color):n%COLORS.length,parent:String(c.parent||'')}))};
-  if(id===SET)return{hijri:Math.max(-2,Math.min(2,Number(h.hijri)||0)),theme:['dark','system'].includes(h.theme)?h.theme:'light',cardStep:Math.max(-2,Math.min(4,Math.round(Number(h.cardStep!==undefined?h.cardStep:{m:2,l:4}[h.card]))||0)),fontStep:Math.max(-2,Math.min(4,Math.round(Number(h.fontStep!==undefined?h.fontStep:{s:-1,l:2}[h.font]))||0)),hideDone:!!h.hideDone,ramadan:['on','off'].includes(h.ramadan)?h.ramadan:'auto',mood:h.mood!==false,cheer:h.cheer!==false,badges:h.badges!==false,noInstall:!!h.noInstall};
+  if(id===SET)return{hijri:Math.max(-2,Math.min(2,Number(h.hijri)||0)),theme:['dark','system'].includes(h.theme)?h.theme:'light',cardStep:Math.max(-2,Math.min(4,Math.round(Number(h.cardStep!==undefined?h.cardStep:{m:2,l:4}[h.card]))||0)),fontStep:Math.max(-2,Math.min(4,Math.round(Number(h.fontStep!==undefined?h.fontStep:{s:-1,l:2}[h.font]))||0)),hideDone:!!h.hideDone,ramadan:['on','off'].includes(h.ramadan)?h.ramadan:'auto',mood:h.mood!==false,cheer:h.cheer!==false,badges:h.badges!==false,noInstall:!!h.noInstall,seenHelp:!!h.seenHelp};
   if(id===GOALS)return{list:(h.list||[]).filter(g=>g&&isDay(g.start)&&isDay(g.end)&&(num(g.total)>0||num(g.totalMin)>0)).map(g=>({id:String(g.id),name:String(g.name),total:num(g.total),totalMin:num(g.totalMin),unit:String(g.unit||''),start:g.start,end:g.end,dist:!!g.dist,wid:String(g.wid)}))};
+  if(id===TASKS)return{list:(h.list||[]).filter(t=>t&&t.text).map(t=>({id:String(t.id),text:String(t.text),date:isDay(t.date)?t.date:'',done:isDay(t.done)?t.done:'',items:(Array.isArray(t.items)?t.items:[]).filter(x=>x&&x.t).map(x=>({t:String(x.t),done:!!x.done}))}))};
+  if(id===INBOX)return{list:(h.list||[]).filter(t=>t&&t.text).map(t=>({id:String(t.id),text:String(t.text),created:isDay(t.created)?t.created:today()}))};
   if(id===TIME){const days={};for(const k in h.days||{})if(isDay(k))days[k]=num(h.days[k]);return{days}}
   if(id===MOODS){const days={};for(const k in h.days||{})if(isDay(k)&&[1,2,3].includes(h.days[k]))days[k]=h.days[k];return{days}}
   const goal=num(h.goal),type=['check','min','count','both'].includes(h.type)?h.type:goal>0?'min':'check';
   const log={};for(const k in h.log||{})if(isDay(k)){const e=h.log[k]||{};log[k]={min:num(e.min),count:num(e.count),done:!!e.done,note:String(e.note||''),steps:Array.isArray(e.steps)?e.steps.filter(Number.isInteger):[]}}
   const days=(Array.isArray(h.days)?h.days:[]).filter(d=>[0,1,2,3,4,5,6].includes(d));
-  return{quests:(Array.isArray(h.quests)?h.quests:[]).filter(q=>q&&isDay(q.start)&&isDay(q.end)).map(q=>({id:String(q.id),name:String(q.name||''),start:q.start,end:q.end,total:num(q.total),min:num(q.min),days:num(q.days),base:num(q.base)})),bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
+  const quests=(Array.isArray(h.quests)?h.quests:[]).filter(q=>q&&isDay(q.start)&&isDay(q.end)).map(q=>{
+    const total=num(q.total),min=num(q.min),mode=['count','min','both','any','days'].includes(q.mode)?q.mode:total?'count':min?'min':'days',span=Math.round((date(q.end)-date(q.start))/864e5)+1;
+    return{id:String(q.id),name:String(q.name||''),start:q.start,end:q.end,mode,total,min,days:num(q.days)||span,base:num(q.base),baseMin:num(q.baseMin),
+      per:num(q.per)||(total?Math.ceil(total/(num(q.days)||span)):0),perMin:num(q.perMin)||(min?Math.ceil(min/(num(q.days)||span)):0),
+      from:isDay(q.from)?q.from:q.start,at:num(q.at),atMin:num(q.atMin),asked:isDay(q.asked)?q.asked:'',closed:!!q.closed,finished:isDay(q.finished)?q.finished:'',sync:!!q.sync}});
+  const planList=p=>Array.isArray(p)?p.filter(x=>Array.isArray(x)&&isDay(x[0])).map(x=>[x[0],num(x[1]),num(x[2])]):[];
+  const hist=(Array.isArray(h.hist)?h.hist:[]).filter(c=>c&&isDay(c.until)).map(c=>({until:c.until,type:['check','min','count','both'].includes(c.type)?c.type:'check',goal:num(c.goal),goal2:num(c.goal2),mode:['any','min','count'].includes(c.mode)?c.mode:'all',
+    freq:[-1,1,2,3,4,5,6,7].includes(Number(c.freq))?Number(c.freq):0,pick:num(c.pick),days:(Array.isArray(c.days)?c.days:[]).filter(d=>[0,1,2,3,4,5,6].includes(d)),unit:String(c.unit||''),plan:planList(c.plan)}));
+  return{quests,hist,noAsk:!!h.noAsk,nudge:isDay(h.nudge)?h.nudge:'',bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
     time:/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)?h.time:'',remind:!!h.remind,days:days.length?days:[0,1,2,3,4,5,6],created:isDay(h.created)?h.created:today(),order:num(h.order),
     timer:h.timer&&isDay(h.timer.day)?{start:num(h.timer.start),day:h.timer.day}:null,log};
 }
 function parse(text){
   const raw=JSON.parse(text),out={};
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw new Error('bad');
-  for(const i in raw)if(([CATS,SET,GOALS,MOODS,TIME].includes(i)||/^[A-Za-z0-9][\w-]*$/.test(i))&&raw[i]&&typeof raw[i]==='object')out[i]=clean(raw[i],i);
+  for(const i in raw)if(([CATS,SET,GOALS,MOODS,TIME,TASKS,INBOX].includes(i)||/^[A-Za-z0-9][\w-]*$/.test(i))&&raw[i]&&typeof raw[i]==='object')out[i]=clean(raw[i],i);
   return out;
 }
-function go(){ready=true;$('submit').disabled=$('catAdd').disabled=false;applyLook();render()}
+function migrate(){
+  const list=(habits[GOALS]&&habits[GOALS].list)||[];if(!list.length)return false;
+  for(const g of list){const h=habits[g.wid];if(!h||h.quests.some(q=>q.id===g.id))continue;
+    const n=days(g.start,g.end),plan=h.plan.length?h.plan[h.plan.length-1]:null;
+    h.quests.push({id:g.id,name:g.name,start:g.start,end:g.end,mode:g.total&&g.totalMin?'both':g.totalMin?'min':'count',total:g.total,min:g.totalMin,days:n,base:0,baseMin:0,
+      per:g.total?(plan&&plan[1])||Math.ceil(g.total/n):0,perMin:g.totalMin?(plan&&plan[2])||Math.ceil(g.totalMin/n):0,from:g.start,at:0,atMin:0,asked:'',closed:false,finished:'',sync:!!g.dist});
+    h.fromGoal=false;if(!g.unit)continue;if(!h.unit)h.unit=g.unit}
+  habits[GOALS]={list:[]};return true;
+}
+function go(){if(migrate())save();ready=true;$('submit').disabled=$('catAdd').disabled=false;applyLook();render()}
 function boot(){
   let stored=null;
   try{stored=localStorage.getItem(LS);if(stored)habits=parse(stored);$('status').textContent='محفوظ على جهازك'}
@@ -650,18 +696,18 @@ $('restore').onchange=async()=>{
 };
 const closeRestore=()=>{pending=null;$('restore').value='';$('restoreAsk').hidden=true};
 $('restoreNo').onclick=closeRestore;
-$('restoreYes').onclick=()=>{if(!pending)return;habits=pending;save();closeRestore();resetForm();applyLook();render()};
+$('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();closeRestore();resetForm();applyLook();render()};
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='8';
+const VERSION='9';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
     const v=String((await (await fetch('version.json?t='+Date.now(),{cache:'no-store'})).json()).v);
     if(v===VERSION||sessionStorage.getItem('awrad-updated')===v)return;
     const a=document.activeElement;
-    if((a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!document.getElementById('vAdd').hidden)return;
+    if((a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))||!document.getElementById('vAdd').hidden||!document.getElementById('taskSheet').hidden)return;
     sessionStorage.setItem('awrad-updated',v);location.reload();
   }catch(e){}
 }
@@ -760,59 +806,212 @@ function chips(){
   return out;
 }
 
-/* ---- goals inside a wird: dated challenges counted from the wird's own log ---- */
-let questDraft={wid:'',name:'',len:'7',count:'',hours:''};
+/* ---- challenges inside a wird: dated, counted from the wird's own log ---- */
+const MODES=[['count','العدد بس'],['min','الدقايق بس'],['both','العدد والدقايق الاتنين'],['any','أي واحد منهم يكفي'],['days','عدد الأيام (علامة صح)']];
+const LENGTHS=[['7','أسبوع'],['14','أسبوعين'],['30','شهر'],['date','تاريخ']];
+let questDraft={wid:''};
+const fieldsOf=q=>q.mode==='count'?['count']:q.mode==='min'?['min']:q.mode==='days'?['days']:['count','min'];
+/* days of the wird's rhythm between two dates, both included */
+function planned(h,a,b){
+  if(b<a)return 0;const n=days(a,b);
+  if(h.freq>0)return Math.max(1,Math.round(h.freq*n/7));
+  if(h.freq<0)return n;
+  let c=0;for(let k=a;k<=b;k=add(k,1))if(h.days.includes(date(k).getDay()))c++;return c;
+}
+function questSum(h,q,f,to=q.end){
+  let s=0;for(const k in h.log)if(k>=q.start&&k<=to&&k<=q.end)s+=f==='days'?(isDone(h,k)?1:0):h.log[k][f]||0;
+  return s;
+}
 function questState(h,q){
-  const field=q.total?'count':q.min?'min':'',goal=q.total||q.min||q.days;let done=0;
-  for(const k in h.log)if(k>=q.start&&k<=q.end)done+=field?h.log[k][field]||0:isDone(h,k)?1:0;
-  done=Math.max(0,num1(done-q.base));
-  const left=Math.max(0,num1(goal-done)),over=today()>q.end,remain=over?0:days(today(),q.end);
-  const show=field==='min'?dur:v=>num1(v)+' '+(field?h.unit||'':'يوم');
-  return{field,goal,done,left,over,remain,show,pct:goal?Math.min(100,Math.floor(done/goal*100)):0,active:!!left&&!over};
+  const t=today(),over=t>q.end,remain=over?0:days(t<q.start?q.start:t,q.end);
+  const parts=fieldsOf(q).map(f=>{
+    const goal=f==='count'?q.total:f==='min'?q.min:q.days,base=f==='min'?q.baseMin:q.base,per=f==='count'?q.per:f==='min'?q.perMin:1;
+    const done=Math.max(0,num1(Math.min(f==='days'?1e9:1e7,questSum(h,q,f)-base))),left=Math.max(0,num1(goal-done));
+    const doneToday=t>=q.start&&t<=q.end?(f==='days'?(isDone(h,t)?1:0):entry(h,t)[f]):0;
+    const before=Math.max(0,done-doneToday),atFrom=f==='min'?q.atMin:q.at;
+    const expected=Math.min(goal,atFrom+per*planned(h,q.from,add(t,-1)));
+    const today_=Math.max(0,num1(Math.min(per-doneToday,left)));
+    const show=f==='min'?dur:v=>num1(v)+' '+(f==='days'?'يوم':h.unit||'');
+    return{f,goal,done,left,per,doneToday,todayLeft:today_,behind:left>0&&before<expected-.01,show,pct:goal?Math.min(100,Math.floor(done/goal*100)):0};
+  });
+  const any=q.mode==='any',complete=any?parts.some(p=>!p.left):parts.every(p=>!p.left);
+  const pct=complete?100:any?Math.max(...parts.map(p=>p.pct)):Math.floor(parts.reduce((a,p)=>a+p.pct,0)/parts.length);
+  const active=!complete&&!over&&!q.closed;
+  const behind=active&&(any?parts.every(p=>p.behind):parts.some(p=>p.behind));
+  return{parts,complete,over,remain,pct,active,behind,expired:!complete&&over&&!q.closed};
 }
 const activeQuests=h=>(h.quests||[]).filter(q=>questState(h,q).active);
-const wantsCount=h=>activeQuests(h).some(q=>q.total);
-function addQuest(id){
-  const h=habits[id],t=today(),len=Math.max(1,Math.min(1000,Math.round(Number(questDraft.len)||7))),end=add(t,len-1);
-  let planned=len;
-  if(h.freq>0)planned=Math.max(1,Math.round(h.freq*len/7));
-  else if(h.freq===0){planned=0;for(let n=0;n<len;n++)if(h.days.includes(date(add(t,n)).getDay()))planned++}
-  let total=Math.max(0,Math.round(Number(questDraft.count)||0)),min=Math.max(0,Math.round((Number(questDraft.hours)||0)*60));
-  /* nothing typed: keep the wird's own daily rhythm */
-  if(total)min=0;else if(!min){if(goalCount(h))total=goalCount(h)*planned;else if(goalMin(h))min=goalMin(h)*planned}
-  const field=total?'count':min?'min':'';
-  /* what an earlier goal already used today is not counted again */
-  const base=(h.quests||[]).some(q=>q.start<=t&&q.end>=t)?(field?entry(h,t)[field]:isDone(h,t)?1:0):0;
-  remember('اتضاف الهدف');
-  h.quests=[...(h.quests||[]),{id:'q'+Date.now().toString(36),name:questDraft.name.trim()||'هدف '+((h.quests||[]).length+1),start:t,end,total,min,days:planned,base}];
-  questDraft={wid:'',name:'',len:'7',count:'',hours:''};save(id);render();
+const wantsCount=h=>activeQuests(h).some(q=>fieldsOf(q).includes('count'));
+const joinParts=(q,list)=>list.join(q.mode==='any'?' أو ':' و ');
+const progressText=(q,x)=>joinParts(q,x.parts.map(p=>p.done+(p.f==='min'?' د':'')+' من '+(p.f==='min'?p.goal+' د':p.show(p.goal))));
+/* the one line shown under the wird's name */
+function questLine(h){
+  const list=(h.quests||[]).filter(q=>!q.closed);
+  const q=list.find(v=>questState(h,v).active)||list.find(v=>{const x=questState(h,v);return x.expired||x.complete&&today()<=v.end});
+  if(!q)return'';
+  const x=questState(h,q),name='🎯 \u200f\u2068'+q.name+'\u2069';
+  if(x.complete)return name+' خلص 🎉';
+  if(x.expired)return name+': '+progressText(q,x)+' · المدة خلصت ⚠️';
+  let tail;
+  if(x.behind)tail='متأخر ⚠️';
+  else{
+    const open=x.parts.filter(p=>p.f!=='days'&&p.todayLeft>0),done=q.mode==='any'?x.parts.some(p=>p.doneToday>=p.per):!open.length;
+    if(q.mode==='days')tail=x.parts[0].doneToday?'خلصت بتاع النهارده ✅':'فاضل '+x.remain+' يوم';
+    else if(done)tail='خلصت بتاع النهارده ✅';
+    else tail=(x.parts.some(p=>p.doneToday)?'فاضل النهارده ':'النهارده عليك ')+joinParts(q,open.map(p=>p.f==='min'?p.todayLeft+' د':num1(p.todayLeft)));
+  }
+  return name+': '+progressText(q,x)+' · '+tail;
 }
-function questLine(h,q,x){return x.show(x.done)+' من '+x.show(x.goal)+' · '+x.pct+'%'}
+/* keeps the finish date once, for the history */
+function stampQuests(){
+  let changed=false;
+  for(const i of ids())for(const q of habits[i].quests||[]){const done=questState(habits[i],q).complete;
+    if(done&&!q.finished){q.finished=today()<q.end?today():q.end;changed=true}else if(!done&&q.finished){q.finished='';changed=true}}
+  if(changed)save();
+}
+function newQuest(id,from){
+  const h=habits[id],has=goalCount(h),mins=goalMin(h);
+  questDraft={wid:id,name:'',len:'7',date:add(today(),6),count:'',min:'',mode:has&&mins?(at(h,today()).mode==='any'?'any':'both'):has?'count':mins?'min':'days',error:''};
+  if(from){const n=days(from.start,from.end);Object.assign(questDraft,{mode:from.mode,count:from.total||'',min:from.min||'',len:LENGTHS.some(l=>l[0]===String(n))?String(n):'date',date:add(today(),n-1)})}
+  openCards.add(id);render();
+}
+function draftEnd(){return questDraft.len==='date'?questDraft.date:add(today(),Number(questDraft.len)-1)}
+function draftAmounts(h){
+  const end=draftEnd(),n=isDay(end)?planned(h,today(),end):0,m=questDraft.mode;
+  const total=['count','both','any'].includes(m)?Math.max(0,Math.round(Number(questDraft.count)||0))||goalCount(h)*n:0;
+  const min=['min','both','any'].includes(m)?Math.max(0,Math.round(Number(questDraft.min)||0))||goalMin(h)*n:0;
+  return{end,n,total,min,mode:m};
+}
+function addQuest(id){
+  const h=habits[id],t=today(),{end,n,total,min,mode}=draftAmounts(h);
+  const fail=text=>{questDraft.error=text;render()};
+  if(!isDay(end)||end<t||days(t,end)>1830)return fail('راجع التاريخ.');
+  if(!n)return fail('مفيش أيام من أيام الورد في المدة دي.');
+  if(['count','both','any'].includes(mode)&&!total)return fail('اكتب العدد المطلوب.');
+  if(['min','both','any'].includes(mode)&&!min)return fail('اكتب الدقايق المطلوبة.');
+  /* what an earlier challenge already used today is not counted again */
+  const used=(h.quests||[]).some(q=>q.start<=t&&q.end>=t);
+  const e=entry(h,t),first=mode==='days'?'days':mode==='min'?'min':'count';
+  remember('اتضاف التحدي');
+  if(h.end&&h.end<end)h.end=end;
+  h.quests=[...(h.quests||[]),{id:'q'+Date.now().toString(36),name:questDraft.name.trim()||'تحدي '+((h.quests||[]).length+1),start:t,end,mode,total,min,days:n,
+    base:used?(first==='days'?(isDone(h,t)?1:0):e.count):0,baseMin:used?e.min:0,per:total?Math.ceil(total/n):0,perMin:min?Math.ceil(min/n):0,from:t,at:0,atMin:0,asked:'',closed:false,finished:'',sync:false}];
+  questDraft={wid:''};save(id);render();
+}
+/* spread what is left over the days that are left, only when he asks */
+function spread(id,q){
+  const h=habits[id],t=today(),x=questState(h,q),n=planned(h,t,q.end);if(!x.active||!n)return;
+  for(const p of x.parts){if(p.f==='days')continue;
+    const doneBefore=Math.max(0,num1(p.done-p.doneToday)),per=Math.ceil(Math.max(0,p.goal-doneBefore)/n);
+    if(p.f==='count'){q.per=per;q.at=doneBefore}else{q.perMin=per;q.atMin=doneBefore}}
+  if(q.mode==='days')q.at=Math.max(0,x.parts[0].done-x.parts[0].doneToday);
+  q.from=t;q.asked=t;
+  if(q.sync)h.plan=[...h.plan.filter(p=>p[0]<t),[t,q.per,q.perMin]];
+}
+/* keep the daily amount and give it enough days */
+function extend(id,q,n){
+  const h=habits[id],t=today(),x=questState(h,q);
+  if(!n){n=1;const need=(q.mode==='any'?Math.min:Math.max)(...x.parts.map(p=>p.per?Math.ceil(p.left/p.per):p.left));
+    let end=t>q.end?t:q.end;while(planned(h,t,end)<need&&days(t,end)<1830)end=add(end,1);q.end=end}
+  else q.end=add(t>q.end?add(t,-1):q.end,n);
+  for(const p of x.parts){const doneBefore=Math.max(0,num1(p.done-p.doneToday));if(p.f==='min')q.atMin=doneBefore;else q.at=doneBefore}
+  q.from=t;q.asked=t;q.closed=false;
+  if(h.end&&h.end<q.end)h.end=q.end;
+}
+const act=(id,text,fn)=>()=>{remember(text);fn();save(id);render()};
+function lateCard(id,q,x){
+  const h=habits[id],n=planned(h,today(),q.end);
+  const left=joinParts(q,x.parts.filter(p=>p.left).map(p=>p.show(p.left)));
+  const per=joinParts(q,x.parts.filter(p=>p.left&&p.f!=='days'&&n).map(p=>p.show(Math.ceil((p.left+p.doneToday)/n))));
+  return el('div',{className:'card stack alert'},el('strong',{textContent:'متأخر في "'+q.name+'" ('+h.name+')'}),
+    el('div',{textContent:'فاضل '+left+' على '+x.remain+' يوم. تحب أعيد توزيع الباقي على الأيام الفاضلة؟'+(per?' هيبقى '+per+' في اليوم.':'')}),
+    el('div',{className:'row'},...(q.mode==='days'?[]:[btn('وزّع',act(id,'اتوزّع الباقي',()=>spread(id,q)),'primary grow')]),btn('مد المدة',act(id,'اتمدت المدة',()=>extend(id,q)),'grow'),btn('سيبه',act(id,'اتساب زي ما هو',()=>q.asked=today()),'grow')));
+}
+function lateCards(){
+  const out=[];
+  for(const i of ids()){const h=habits[i];if(h.noAsk)continue;
+    for(const q of h.quests||[]){const x=questState(h,q);if(x.behind&&q.asked!==today())out.push(lateCard(i,q,x))}}
+  return out;
+}
+function questForm(id,h){
+  const d=questDraft;
+  const input=(key,text,props)=>{const i=el('input',{id:'q-'+key,value:d[key],...props});i.oninput=()=>{d[key]=i.value;hint()};return el('label',{},text,i)};
+  const select=(key,text,options)=>{const i=el('select',{id:'q-'+key},...options.map(([v,l])=>el('option',{value:v,textContent:l})));i.value=d[key];i.onchange=()=>{d[key]=i.value;d.error='';render()};return el('label',{},text,i)};
+  const note=el('div',{className:'mute'});
+  function hint(){
+    const a=draftAmounts(h),bits=[a.total?Math.ceil(a.total/(a.n||1))+' '+h.unit+' ('+a.total+' في المدة كلها)':'',a.min?dur(Math.ceil(a.min/(a.n||1))):''].filter(Boolean);
+    note.textContent=d.mode==='days'?'المطلوب: '+a.n+' يوم تعلّم فيهم.':bits.length&&a.n?'يعني في اليوم: '+bits.join(d.mode==='any'?' أو ':' و '):'';
+  }
+  hint();
+  return el('div',{className:'quest stack'},
+    input('name','هتخلص إيه؟',{type:'text',maxLength:60,placeholder:'مثلاً: سورة الأنعام'}),
+    select('mode','بيتحسب بـ',MODES),
+    ...(['count','both','any'].includes(d.mode)?[input('count','العدد كله'+(h.unit?' ('+h.unit+')':'')+(goalCount(h)?' · فاضي = رتم الورد':''),{type:'number',min:0,inputMode:'numeric'})]:[]),
+    ...(['min','both','any'].includes(d.mode)?[input('min','الدقايق كلها'+(goalMin(h)?' · فاضي = رتم الورد':''),{type:'number',min:0,inputMode:'numeric'})]:[]),
+    select('len','في قد إيه؟',LENGTHS),
+    ...(d.len==='date'?[input('date','لحد يوم',{type:'date',min:today()})]:[]),
+    note,...(d.error?[el('div',{className:'alert card',textContent:d.error})]:[]),
+    el('div',{className:'row'},btn('ابدأ التحدي',()=>addQuest(id),'primary grow'),btn('إلغاء',()=>{questDraft={wid:''};render()})));
+}
+function questHistory(q,x){
+  return q.name+': '+(x.complete?'✅ خلص'+(q.finished?' في '+days(q.start,q.finished)+' يوم':''):x.pct+'%')+' · '+short(q.start)+' – '+short(q.end);
+}
 function questBlock(id,h){
-  const box=el('div',{className:'stack quests'},el('strong',{textContent:'🎯 أهداف الورد'})),past=[];
+  const box=el('div',{className:'stack quests'},el('strong',{textContent:'🎯 التحديات'})),past=[];
   for(const q of h.quests||[]){
     const x=questState(h,q),bar=el('i');bar.style.width=x.pct+'%';
-    const remove=btn('✕',()=>{remember('اتمسح الهدف');h.quests=h.quests.filter(v=>v.id!==q.id);save(id);render()},'quick');remove.setAttribute('aria-label','امسح الهدف '+q.name);
+    const remove=btn('✕',act(id,'اتمسح التحدي',()=>h.quests=h.quests.filter(v=>v.id!==q.id)),'quick');remove.setAttribute('aria-label','امسح التحدي '+q.name);
     const item=el('div',{className:'quest'},el('div',{className:'row'},el('b',{className:'grow',textContent:q.name}),remove),
-      el('div',{textContent:questLine(h,q,x)}),el('div',{className:'bar'},bar),
-      el('div',{className:'mute',textContent:!x.left?'خلصت 🎉':x.over?'المدة خلصت':'فاضل '+x.remain+' يوم · محتاج '+x.show(x.field==='min'?Math.ceil(x.left/x.remain):Math.ceil(x.left/x.remain*10)/10)+' في اليوم'}),
+      el('div',{textContent:progressText(q,x)+' · '+x.pct+'%'}),el('div',{className:'bar'},bar),
+      el('div',{className:'mute',textContent:x.complete?'خلصت 🎉':q.closed?'اتقفل':x.over?'المدة خلصت ومكملش':'فاضل '+x.remain+' يوم'}),
       el('div',{className:'mute',textContent:short(q.start)+' – '+short(q.end)}));
-    x.active?box.append(item):past.push(item);
+    if(x.active&&x.behind&&q.mode!=='days')item.append(el('div',{className:'row'},btn('إعادة توزيع',act(id,'اتوزّع الباقي',()=>spread(id,q))),btn('مد المدة',act(id,'اتمدت المدة',()=>extend(id,q)))));
+    if(x.expired)item.append(el('div',{className:'row'},btn('مد أسبوع',act(id,'اتمدت المدة',()=>extend(id,q,7)),'primary'),btn('اقفله',act(id,'اتقفل التحدي',()=>q.closed=true))));
+    if(x.complete||q.closed){item.append(el('div',{},btn('ابدأ اللي بعده',()=>newQuest(id,q))));past.push(item)}else box.append(item);
   }
-  const mine=questDraft.wid===id;
-  if(mine){
-    const field=(key,label,props)=>{const input=el('input',{id:'q-'+key,value:questDraft[key],...props});input.oninput=()=>questDraft[key]=input.value;return el('label',{},label,input)};
-    const rhythm=[goalCount(h)?goalCount(h)+' '+h.unit:'',goalMin(h)?dur(goalMin(h)):''].filter(Boolean)[0];
-    box.append(el('div',{className:'quest stack'},
-      field('name','اسم الهدف',{type:'text',maxLength:60,placeholder:'مثلاً: سورة الأنعام'}),
-      field('len','المدة بالأيام',{type:'number',min:1,max:1000,inputMode:'numeric'}),
-      field('count','العدد المطلوب (اختياري)'+(h.unit?' · '+h.unit:''),{type:'number',min:0,inputMode:'numeric'}),
-      field('hours','أو عدد الساعات (اختياري)',{type:'number',min:0,step:.5,inputMode:'decimal'}),
-      el('div',{className:'mute',textContent:rhythm?'لو سبتهم فاضيين هيتحسب بنفس رتم الورد: '+rhythm+' في اليوم.':'لو سبتهم فاضيين هيتحسب بعدد الأيام اللي تعلّم فيها.'}),
-      el('div',{className:'row'},btn('ابدأ الهدف',()=>addQuest(id),'primary grow'),btn('إلغاء',()=>{questDraft.wid='';render()}))));
-  }else box.append(el('div',{},btn(activeQuests(h).length?'+ هدف كمان':'+ هدف جديد',()=>{questDraft={wid:id,name:'',len:'7',count:'',hours:''};render()},'primary')));
-  if(past.length)box.append(fold('quests'+id,'أهداف خلصت ('+past.length+')',...past));
+  if(questDraft.wid===id)box.append(questForm(id,h));
+  else box.append(el('div',{},btn(activeQuests(h).length?'+ تحدي كمان':'+ ابدأ تحدي',()=>newQuest(id),'primary')));
+  if((h.quests||[]).some(q=>questState(h,q).active)){
+    const check=el('input',{type:'checkbox',checked:!h.noAsk});check.onchange=()=>{h.noAsk=!check.checked;save(id);render()};
+    box.append(el('label',{className:'row'},check,'اسألني لما أتأخر'));
+  }
+  if(past.length)box.append(fold('quests'+id,'تحديات خلصت ('+past.length+')',...past));
   return box;
+}
+/* every challenge in one place */
+function renderQuests(){
+  const now=[],past=[];
+  for(const i of ids()){const h=habits[i];for(const q of h.quests||[]){const x=questState(h,q);
+    const open=()=>{catFilter='all';query='';mine=false;openCards.add(i);sel=today();tab='vToday';const g=cats().find(c=>c.id===h.cat);if(g&&g.parent)openSubs.add(g.id);render();const c=document.querySelector('#list [data-id="'+i+'"]');if(c)c.scrollIntoView({block:'start'})};
+    if(x.active||x.expired){const bar=el('i');bar.style.width=x.pct+'%';
+      now.push(tint(el('div',{className:'card stack wird'},el('strong',{textContent:'🎯 '+q.name+' · '+label(h)}),el('div',{textContent:progressText(q,x)+' · '+x.pct+'%'}),el('div',{className:'bar'},bar),
+        el('div',{className:'mute',textContent:x.expired?'المدة خلصت ⚠️':(x.behind?'متأخر ⚠️ · ':'')+'فاضل '+x.remain+' يوم'}),el('div',{},btn('افتح الورد',open))),h))}
+    else past.push({when:q.finished||q.end,text:h.name+' ‹ '+questHistory(q,x)})}}
+  const out=now.length?now:[el('div',{className:'card mute',textContent:'مفيش تحديات شغالة. افتح أي ورد واضغط "+ ابدأ تحدي".'})];
+  if(past.length)out.push(fold('allQuests','سجل التحديات ('+past.length+')',...past.sort((a,b)=>b.when.localeCompare(a.when)).map(p=>el('div',{textContent:p.text}))));
+  $('vQuests').replaceChildren(...out);
+}
+
+/* ---- how a wird changed over time, and gentle suggestions ---- */
+function shapeText(c){
+  const planNow=c.plan&&c.plan.length?c.plan[c.plan.length-1]:null;
+  const count=planNow?planNow[1]:c.type==='count'?c.goal:c.type==='both'?c.goal2:0,min=planNow?planNow[2]:c.type==='min'||c.type==='both'?c.goal:0;
+  const goals=[count?count+' '+(c.unit||''):'',min?dur(min):''].filter(Boolean).join(c.mode==='any'?' أو ':' و ')||'علامة صح';
+  return goals+' · '+(c.freq<0?'من غير تحديد':c.freq>0?c.freq+' في الأسبوع':c.days.length===7?'كل يوم':c.days.length+' أيام محددة');
+}
+function historyLines(h){
+  if(!h.hist||!h.hist.length)return[];
+  let from=started(h);
+  return[...h.hist,h].map(c=>{const line=el('div',{textContent:'من '+short(from)+(c.until?' لـ '+short(c.until):' لحد دلوقتي')+': '+shapeText(c)});if(c.until)from=add(c.until,1);return line});
+}
+function suggestion(id,h){
+  if(h.bad||h.freq<0||!(goalCount(h)||goalMin(h)))return null;
+  const last=h.hist&&h.hist.length?add(h.hist[h.hist.length-1].until,1):started(h),since=h.nudge>last?h.nudge:last;
+  if(days(since,today())<15)return null;
+  const t=totals([id],add(today(),-14),add(today(),-1));if(t.pct===null||t.pct>40&&t.pct<90)return null;
+  const up=t.pct>=90;
+  return el('div',{className:'card stack alert'},el('div',{textContent:up?'ما شاء الله، ملتزم بقالك أسبوعين ('+t.pct+'%). تحب تزود الورد؟':'الأسبوعين اللي فاتوا '+t.pct+'%. تحب تخففه علشان تثبت؟'}),
+    el('div',{className:'row'},btn(up?'أزوده':'أخففه',()=>edit(id),'primary grow'),btn('مش دلوقتي',()=>{h.nudge=today();save(id);render()},'grow')));
 }
 
 /* ---- compact card ---- */
@@ -836,11 +1035,11 @@ function card(id,h){
   if(h.freq>0)bits.push(weekDone(h,weekStart(k))+'/'+h.freq+' الأسبوع ده');
   if(h.time)bits.push(time12(h.time));
   if(h.end&&h.end>=today())bits.push('فاضل '+days(today(),h.end)+' يوم');
-  const quest=activeQuests(h)[0];if(quest){const x=questState(h,quest);bits.push('🎯 '+quest.name+' '+num1(x.field==='min'?x.done/60:x.done)+'/'+num1(x.field==='min'?x.goal/60:x.goal))}
   const s=h.freq>=0?streak(h):0;if(s)bits.push(h.bad?'بقالك '+s+' يوم بعيد':'🔥'+s);
   if(h.bad)bits.unshift(done?'بعدت عنها':'علّم لو بعدت عنها');
   if(!scheduled(h,k))bits.push('مش من أيامه');
   const info=el('button',{type:'button',className:'info grow',onclick:()=>{open?openCards.delete(id):openCards.add(id);render()}},el('strong',{textContent:(h.bad?'🚫 ':'')+label(h)}),el('span',{className:'mute',textContent:bits.join(' · ')}));
+  const quest=questLine(h);if(quest)info.append(el('span',{className:'questline',textContent:quest}));
   info.setAttribute('aria-expanded',open);
   const percent=dayPct(h,k);
   const top=el('div',{className:'line1'},check,info,el('span',{className:'pct',textContent:future?'':percent+'%'}));
@@ -886,13 +1085,16 @@ function card(id,h){
   note.onchange=()=>{h.log[k]={...entry(h,k),note:note.value.trim()};save()};
   body.append(note);
   if(h.time&&!(h.end&&h.end<today()))body.append(el('div',{},calLink(h)));
+  const hint=suggestion(id,h);if(hint)body.append(hint);
   if(!h.bad)body.append(questBlock(id,h));
+  const changes=historyLines(h);if(changes.length)body.append(fold('hist'+id,'الورد اتغير إزاي',...changes));
   body.append(actions());
   c.append(body);return c;
 }
 
 /* ---- today ---- */
 function renderToday(){
+  stampQuests();
   const typed={},focus=document.activeElement&&document.activeElement.id;
   document.querySelectorAll('#list input[id],#list textarea').forEach(i=>{if(i.dataset.day===sel&&(i.id===focus||(i.type==='number'&&i.value)))typed[i.id]=i.value});
   const t=today(),future=sel>t,all=ids(),due=dueOn(sel),done=due.filter(i=>isDone(habits[i],sel)).length;
@@ -916,7 +1118,9 @@ function renderToday(){
   }else listGroups(out,sort);
   if(finished.length&&!opt('hideDone'))out.push(el('div',{className:'doneLine',textContent:'خلصت ('+finished.length+')'}),...finished.map(i=>card(i,habits[i])));
   $('list').replaceChildren(...out);
-  if(ready&&!all.length)$('list').append(el('div',{className:'card mute',textContent:'لسه مفيش أوراد. اعمل أقسامك من "الأقسام"، وبعدين ضيف أول ورد من زرار "+ ورد".'}));
+  $('late').replaceChildren(...(sel===t&&!picking?lateCards():[]));
+  renderTasks();
+  if(ready&&!all.length)$('list').append(el('div',{className:'card mute',textContent:'لسه مفيش أوراد. اعمل أقسامك من "الأقسام"، وبعدين اضغط + وضيف أول ورد.'}));
   for(const i in typed){const x=$(i);if(x){x.value=typed[i];if(i===focus)x.focus()}}
   const extra=[];
   if(due.length&&!future)extra.push(el('div',{className:'card',textContent:(sel===t?'درجة النهارده: ':'درجة اليوم ده: ')+done+' من '+due.length+' · '+Math.round(done/due.length*100)+'%'}));
@@ -971,74 +1175,83 @@ function renderSections(){
   if(typing&&$('subName'))$('subName').focus();
 }
 
-/* ---- goals ---- */
-const goalList=()=>(habits[GOALS]&&habits[GOALS].list)||[];
-function progress(g,field='count'){const h=habits[g.wid];let sum=0;if(h)for(const k in h.log)if(k>=g.start&&k<=g.end)sum+=h.log[k][field]||0;return num1(sum)}
-const goalParts=g=>[['count',g.total,v=>num1(v)+' '+g.unit],['min',g.totalMin,dur]].filter(p=>p[1]>0).map(([field,total,show])=>{const done=progress(g,field);return{field,total,done,left:Math.max(0,num1(total-done)),show}});
-function renderGoals(){
-  const blocks=goalList().slice().sort((a,b)=>a.end.localeCompare(b.end)).map(g=>{
-    const h=habits[g.wid],parts=goalParts(g),left=parts.some(p=>p.left),remain=today()>g.end?0:days(today()<g.start?g.start:today(),g.end);
-    const percent=Math.floor(parts.reduce((s,p)=>s+Math.min(1,p.done/p.total),0)/parts.length*100);
-    const state=!left?'خلصت الهدف 🎉':!remain?'المدة خلصت':'فاضل '+remain+' يوم';
-    const box=card0(g.name,el('div',{className:'row'},el('b',{className:'big',textContent:percent+'%'}),el('span',{className:'grow',textContent:state})));
-    for(const p of parts){const bar=el('i');bar.style.width=Math.min(100,p.done/p.total*100)+'%';
-      box.append(el('div',{textContent:(p.field==='min'?'الوقت: ':'العدد: ')+p.show(p.done)+' من '+p.show(p.total)+' · '+Math.floor(Math.min(1,p.done/p.total)*100)+'%'}),el('div',{className:'bar'},bar))}
-    const details=[el('div',{textContent:greg(g.start)+' – '+greg(g.end)})];
-    if(h){
-      const t=totals([g.wid],g.start,today()<g.end?today():g.end);
-      if(t.due)details.push(el('div',{textContent:'الدرجة: '+t.done+' من '+t.due+' يوم · '+t.pct+'%'}));
-      const per=[goalCount(h)?goalCount(h)+' '+g.unit:'',goalMin(h)?dur(goalMin(h)):''].filter(Boolean).join(' و ');
-      details.push(el('div',{textContent:g.dist?'المطلوب في اليوم: '+per:'من غير توزيع'}));
-      const passed=today()>=g.start?days(g.start,today()):0;
-      const need=Math.max(0,...parts.map(p=>p.left&&p.done&&passed?Math.ceil(p.left/(p.done/passed)):0));
-      if(need&&need<3650&&parts.every(p=>!p.left||p.done))details.push(el('div',{textContent:'بمعدلك الحالي هتخلص حوالي '+greg(add(today(),need))+'.'}));
-    }
-    box.append(fold('goal'+g.id,'تفاصيل أكتر',...details));
-    if(!h)box.append(el('div',{className:'mute',textContent:'الورد بتاع الهدف اتمسح.'}));
-    else{
-      /* behind: what is left no longer fits the current daily target */
-      const perCount=remain?Math.ceil(((parts.find(p=>p.field==='count')||{}).left||0)/remain):0,perMin=remain?Math.ceil(((parts.find(p=>p.field==='min')||{}).left||0)/remain):0;
-      if(g.dist&&left&&remain&&today()>=g.start&&(perCount>goalCount(h)||perMin>goalMin(h))){
-        const text=[perCount?perCount+' '+g.unit:'',perMin?dur(perMin):''].filter(Boolean).join(' و ');
-        box.append(el('div',{className:'alert card stack'},el('div',{textContent:'متأخر عن الخطة. تحب أوزّع الباقي على الأيام الفاضلة؟ هتبقى '+text+' في اليوم.'}),
-          el('div',{},btn('أيوه وزّع',()=>{remember('اتوزّع الباقي');h.plan=[...h.plan.filter(p=>p[0]<today()),[today(),perCount,perMin]];save();render()},'primary'))));
-      }
-      box.append(el('div',{className:'row'},btn('سجّل في الورد',()=>{catFilter='all';openCards.add(g.wid);sel=today();tab='vToday';render()})));
-    }
-    box.append(confirming===g.id?el('div',{className:'row'},el('span',{textContent:'تمسح الهدف؟ الورد وسجله هيفضلوا.'}),btn('أيوه',()=>{remember('اتمسح الهدف');habits[GOALS]={list:goalList().filter(x=>x.id!==g.id)};confirming=null;save();render()},'danger'),btn('لأ',()=>{confirming=null;render()}))
-      :el('div',{},btn('مسح الهدف',()=>{confirming=g.id;render()},'danger')));
-    return box;
-  });
-  $('goalsList').replaceChildren(...blocks.length?blocks:[el('div',{className:'card mute',textContent:'مفيش أهداف. مثال: 30 صفحة قراءة في 30 يوم.'})]);
-  const c=$('goalCat').value;
-  $('goalCat').replaceChildren(el('option',{value:'',textContent:'بدون قسم'}),...cats().map(x=>el('option',{value:x.id,textContent:x.name})));
-  $('goalCat').value=cats().some(x=>x.id===c)?c:'';
-  if(!$('goalStart').value)$('goalStart').value=today();
-  if(!$('goalEnd').value)$('goalEnd').value=add(today(),29);
-  goalPreview();
+/* ---- tasks: done once, never part of the wird percentages ---- */
+const taskList=()=>(habits[TASKS]&&habits[TASKS].list)||[];
+const inboxList=()=>(habits[INBOX]&&habits[INBOX].list)||[];
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const setTasks=list=>{habits[TASKS]={list};save();render()};
+const openTasks=new Set();
+let taskEdit='',fromInbox='';
+function dropFromInbox(){if(fromInbox&&habits[INBOX]){habits[INBOX]={list:inboxList().filter(x=>x.id!==fromInbox)};save()}fromInbox=''}
+function taskForm(id,text){
+  const t=taskList().find(x=>x.id===id);taskEdit=t?id:'';
+  $('taskTitle').textContent=t?'تعديل المهمة':'مهمة جديدة';
+  $('taskText').value=t?t.text:text||'';$('taskDate').value=t?t.date:sel>today()?sel:'';$('taskItems').value=t?t.items.map(x=>x.t).join('\n'):'';
+  $('taskSheet').hidden=false;$('taskText').focus();
 }
-function goalInput(){
-  const total=Math.min(1000000,Math.round(Number($('goalTotal').value)||0)),totalMin=Math.min(600000,Math.round((Number($('goalHours').value)||0)*60));
-  return{total:Math.max(0,total),totalMin:Math.max(0,totalMin),start:$('goalStart').value,end:$('goalEnd').value,unit:$('goalUnit').value.trim(),dist:$('goalDist').checked};
-}
-function goalPreview(){
-  const g=goalInput();
-  if(!(g.total||g.totalMin)||!g.start||!g.end||g.end<g.start){$('goalHint').textContent='';return}
-  const n=days(g.start,g.end),per=[g.total?Math.ceil(g.total/n)+' '+g.unit:'',g.totalMin?dur(Math.ceil(g.totalMin/n)):''].filter(Boolean).join(' و ');
-  $('goalHint').textContent=g.dist?'يعني '+per+' في اليوم لمدة '+n+' يوم.':'من غير توزيع: سجّل براحتك لحد آخر المدة.';
-}
-$('goalForm').oninput=goalPreview;
-$('goalForm').onsubmit=ev=>{
-  ev.preventDefault();if(!ready)return;
-  const name=$('goalName').value.trim(),g=goalInput(),{total,totalMin,start,end,unit,dist}=g;
-  if(!name||!(total||totalMin)||!isDay(start)||!isDay(end)||end<start||days(start,end)>1830){$('goalHint').textContent='اكتب الاسم، وعدد أو ساعات (أو الاتنين)، وراجع التواريخ (بحد أقصى 5 سنين).';return}
-  const stamp=Date.now().toString(36)+Math.random().toString(36).slice(2,6),wid='h'+stamp,n=days(start,end);
-  const perCount=dist&&total?Math.ceil(total/n):0,perMin=dist&&totalMin?Math.ceil(totalMin/n):0;
-  const type=total&&totalMin?'both':totalMin?'min':'count';
-  habits[wid]=clean({fromGoal:true,name,type,goal:type==='count'?perCount:perMin,goal2:type==='both'?perCount:0,mode:'all',unit,freq:dist?0:-1,cat:$('goalCat').value,days:[0,1,2,3,4,5,6],color:ids().length%COLORS.length,created:start,end,order:Date.now(),plan:dist?[[start,perCount,perMin]]:[],log:{}},wid);
-  habits[GOALS]={list:[...goalList(),{id:'g'+stamp,name,total,totalMin,unit,start,end,dist,wid}]};
-  save();$('goalForm').reset();$('goalStart').value='';$('goalEnd').value='';render();
+const closeTask=()=>{$('taskSheet').hidden=true;taskEdit='';fromInbox=''};
+$('taskCancel').onclick=closeTask;
+$('taskSheet').onclick=ev=>{if(ev.target===$('taskSheet'))closeTask()};
+$('taskForm').onsubmit=ev=>{
+  ev.preventDefault();const text=$('taskText').value.trim();if(!ready||!text)return;
+  const old=taskList().find(x=>x.id===taskEdit);
+  const items=$('taskItems').value.split('\n').map(v=>v.trim()).filter(Boolean).slice(0,50).map(v=>({t:v,done:!!(old&&old.items.some(i=>i.t===v&&i.done))}));
+  const item={id:old?old.id:newId('t'),text,date:$('taskDate').value,done:old?old.done:'',items};
+  dropFromInbox();closeTask();setTasks(old?taskList().map(x=>x.id===item.id?item:x):[...taskList(),item]);
 };
+function taskCard(t){
+  const open=openTasks.has(t.id),change_=patch=>setTasks(taskList().map(x=>x.id===t.id?{...x,...patch}:x));
+  const check=btn(t.done?'✓':'',()=>{remember(t.done?'اتلغت العلامة':'خلصت المهمة');change_({done:t.done?'':today()})},'check');
+  check.setAttribute('aria-pressed',!!t.done);check.setAttribute('aria-label','خلصت: '+t.text);check.disabled=sel>today();
+  const bits=[];
+  if(t.items.length)bits.push(t.items.filter(i=>i.done).length+' من '+t.items.length);
+  if(t.date&&!t.done&&t.date<today())bits.push('متأخرة من '+short(t.date));else if(t.date)bits.push(short(t.date));
+  const info=el('button',{type:'button',className:'info grow',onclick:()=>{open?openTasks.delete(t.id):openTasks.add(t.id);render()}},el('strong',{textContent:t.text}),el('span',{className:'mute',textContent:bits.join(' · ')}));
+  info.setAttribute('aria-expanded',open);
+  const box=el('div',{className:'card task'+(t.done?' done':'')},el('div',{className:'line1'},check,info));
+  box.dataset.task=t.id;
+  if(open)box.append(el('div',{className:'stack'},...t.items.map((it,n)=>{
+      const c=el('input',{type:'checkbox',checked:it.done});c.onchange=()=>change_({items:t.items.map((v,m)=>m===n?{...v,done:c.checked}:v)});
+      return el('label',{className:'row'},c,it.t)}),
+    el('div',{className:'row'},btn('تعديل',()=>taskForm(t.id)),btn('مسح',()=>{remember('اتمسحت المهمة');setTasks(taskList().filter(x=>x.id!==t.id))},'danger'))));
+  return box;
+}
+/* an unfinished task stays in front of him until it is done */
+function renderTasks(){
+  const t=today();
+  const list=catFilter!=='all'||picking?[]:taskList().filter(x=>(!query||x.text.includes(query))&&(sel===t?(x.done?x.done===t:!x.date||x.date<=t):sel<t?x.done===sel:!x.done&&x.date===sel));
+  list.sort((a,b)=>(!!a.done-!!b.done)||(a.date||'9').localeCompare(b.date||'9'));
+  const later=sel===t&&catFilter==='all'&&!picking?taskList().filter(x=>!x.done&&x.date>t).sort((a,b)=>a.date.localeCompare(b.date)):[];
+  $('tasks').replaceChildren(...(list.length?[el('h3',{className:'group',textContent:'المهام'}),...list.map(taskCard)]:[]),
+    ...(later.length?[fold('later','مهام جاية ('+later.length+')',...later.map(taskCard))]:[]));
+}
+/* ---- inbox: ideas kept until he does them or deletes them ---- */
+function renderStore(){
+  const list=inboxList();
+  $('inboxList').replaceChildren(...(list.length?list.slice().reverse().map(x=>el('div',{className:'card stack idea'},el('div',{textContent:x.text}),el('div',{className:'mute',textContent:short(x.created)}),
+    el('div',{className:'row'},btn('حوّلها لورد',()=>{addHere('');fromInbox=x.id;$('name').value=x.text.split('\n')[0].slice(0,60)}),btn('لمهمة',()=>{taskForm('',x.text.split('\n')[0].slice(0,120));fromInbox=x.id}),
+      btn('مسح',()=>{remember('اتمسحت');habits[INBOX]={list:inboxList().filter(v=>v.id!==x.id)};save();render()},'danger')))):[el('div',{className:'card mute',textContent:'المخزن فاضي.'})]));
+}
+$('inboxForm').onsubmit=ev=>{
+  ev.preventDefault();const text=$('inboxText').value.trim();if(!ready||!text)return;
+  habits[INBOX]={list:[...inboxList(),{id:newId('i'),text,created:today()}]};$('inboxText').value='';save();render();
+};
+/* ---- the + button ---- */
+function fabMenu(open){$('fabMenu').hidden=!open;$('fab').setAttribute('aria-expanded',open)}
+$('addWird').onclick=()=>{fabMenu(false);fromInbox='';const c=tab==='vSections'?openSub||openCat:catFilter!=='all'?catFilter:'';addHere(c||'')};
+$('addTask').onclick=()=>{fabMenu(false);fromInbox='';taskForm('')};
+document.addEventListener('click',ev=>{if(!$('fabMenu').hidden&&!ev.target.closest('#fab,#fabMenu'))fabMenu(false)});
+/* ---- how to use ---- */
+const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" لحاجة مرة واحدة.'],
+  ['✅ اليوم','علّم على الدايرة أو سجل العدد والدقايق. اضغط على الورد تشوف تفاصيله.'],
+  ['✋ ضغطة مطولة','على ورد: تغير حجمه أو تنسخه أو تمسحه أو تنقله. على قسم: تعدله أو تمسحه.'],
+  ['🎯 التحدي','افتح الورد واضغط "ابدأ تحدي": هتخلص إيه وفي قد إيه. لو اتأخرت هسألك قبل ما أوزع الباقي.'],
+  ['✏️ تزود أو تقلل','من "تعديل". القديم بيفضل زي ما هو.'],
+  ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
+  ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
+$('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
+$('helpNo').onclick=()=>setOpt('seenHelp',true);
+$('helpOpen').onclick=()=>{tab='vSet';setOpt('seenHelp',true);scrollTo(0,0)};
 
 /* ---- statistics ---- */
 function multiLine(series,labels,title){
@@ -1201,7 +1414,9 @@ function renderOne(){
   else{const from=oneRange==='week'?weekStart(today()):key(new Date(d.getFullYear(),d.getMonth(),1,12)),len=oneRange==='week'?7:new Date(d.getFullYear(),d.getMonth()+1,0).getDate();
     labels=Array.from({length:len},(_,i)=>oneRange==='week'?DAYS[i][1]:i+1);values=labels.map((_,i)=>{const k=add(from,i);return k>today()?null:value(k,k)})}
   $('vOne').replaceChildren(card0(null,pick),stats,card0(null,seg([['week','الأسبوع'],['month','الشهر'],['year','السنة']],oneRange,v=>{oneRange=v;render()}),seg([['done','الإنجاز'],['min','الوقت'],['count','العدد']],oneMetric,v=>{oneMetric=v;render()})),
-    multiLine([{name:h.name,values}],labels,oneMetric==='done'?'الأيام المنجزة':oneMetric==='min'?'الدقايق':'العدد'),...[speedCard(h)].filter(Boolean));
+    multiLine([{name:h.name,values}],labels,oneMetric==='done'?'الأيام المنجزة':oneMetric==='min'?'الدقايق':'العدد'),...[speedCard(h)].filter(Boolean),
+    ...(h.hist&&h.hist.length?[card0('الورد اتغير إزاي',...historyLines(h))]:[]),
+    ...(h.quests&&h.quests.length?[card0('تحديات الورد',...h.quests.map(q=>el('div',{textContent:questHistory(q,questState(h,q))})))]:[]));
 }
 
 /* ---- settings and install ---- */
@@ -1229,9 +1444,9 @@ function render(){
   const t=today(),w=weekInfo(sel),hw=hWeek(sel);
   const line=(own,week,unit)=>el('div',{textContent:'سنة '+own+' '+unit+' · الأسبوع '+week.n+(week.year!==own?' من '+week.year:'')});
   $('yearBar').replaceChildren(line(date(sel).getFullYear(),w,'م'),...(hw?[line(hw.own,hw,'هـ')]:[]));
-  $('tabs').replaceChildren(...[['vToday','اليوم'],['vFollow','المتابعة'],['vGoals','الأهداف'],['vSections','الأقسام'],['vStats','الإحصائيات']].map(([v,l])=>{
+  $('tabs').replaceChildren(...[['vToday','اليوم'],['vFollow','المتابعة'],['vSections','الأقسام'],['vStore','المخزن'],['vStats','الإحصائيات']].map(([v,l])=>{
     const b=btn(l,()=>{tab=v;confirming=null;ordering=false;render();scrollTo(0,0)});b.setAttribute('aria-pressed',tab===v);return b}));
-  for(const v of ['vToday','vFollow','vGoals','vSections','vStats','vAdd','vSet'])$(v).hidden=tab!==v;
+  for(const v of ['vToday','vFollow','vStore','vSections','vStats','vAdd','vSet'])$(v).hidden=tab!==v;
   $('gear').setAttribute('aria-pressed',tab==='vSet');
   const due=dueOn(t),done=due.filter(i=>isDone(habits[i],t)).length,pct=due.length?Math.round(done/due.length*100):0;
   $('ring').style.setProperty('--p',pct);$('pct').textContent=due.length?pct+'%':'—';
@@ -1248,14 +1463,16 @@ function render(){
   if(!['vToday','vSections'].includes(tab)||picking)secEdit=null;
   renderSecBar();
   if(secEdit){$('fab').hidden=true;$('timerFab').hidden=true}
-  installUI();
+  if($('fab').hidden)fabMenu(false);
+  installUI();$('helpCard').hidden=!ready||tab!=='vToday'||!!opt('seenHelp')||!!picking;
   document.querySelector('header').hidden=tab!=='vToday';if(tab!=='vToday')$('installBar').hidden=true;
   if(tab==='vToday')renderToday();
   if(tab==='vFollow'){
-    $('followSeg').replaceChildren(seg([['week','أسبوع'],['month','شهر']],follow,v=>{follow=v;render()}),el('div',{className:'chips'},...chips()));
-    $('vWeek').hidden=follow!=='week';$('vMonth').hidden=follow!=='month';follow==='week'?renderWeek():renderMonth();
+    stampQuests();
+    $('followSeg').replaceChildren(seg([['week','أسبوع'],['month','شهر'],['quests','التحديات']],follow,v=>{follow=v;render()}),...(follow==='quests'?[]:[el('div',{className:'chips'},...chips())]));
+    $('vQuests').hidden=follow!=='quests';$('vWeek').hidden=follow!=='week';$('vMonth').hidden=follow!=='month';({week:renderWeek,month:renderMonth,quests:renderQuests})[follow]();
   }
-  if(tab==='vGoals')renderGoals();
+  if(tab==='vStore')renderStore();
   if(tab==='vSections')renderSections();
   if(tab==='vStats'){
     $('statsSeg').replaceChildren(seg([['sum','ملخص'],['hours','الساعات'],['one','ورد'],['cmp','مقارنة'],['files','الملفات']],statsTab,v=>{statsTab=v;render()}));
@@ -1270,6 +1487,12 @@ $('gear').onclick=()=>{tab=tab==='vSet'?'vToday':'vSet';render();scrollTo(0,0)};
 const clampStep=n=>Math.max(-2,Math.min(4,Math.round(n)||0));
 const cardStep=()=>clampStep(opt('cardStep')||0);
 const sizeOf=h=>clampStep(cardStep()+(h.size||0));
+function questTools(){
+  const list=picks().filter(i=>activeQuests(habits[i]).length);if(!list.length)return null;
+  const asking=list.every(i=>!habits[i].noAsk);
+  return el('div',{className:'row'},btn('إعادة توزيع',()=>{remember('اتوزّع الباقي');for(const i of list)for(const q of activeQuests(habits[i]))if(q.mode!=='days')spread(i,q);save();endPick()},'grow'),
+    btn(asking?'متسألنيش لما أتأخر':'اسألني لما أتأخر',()=>{for(const i of list)habits[i].noAsk=asking;save();render()},'grow'));
+}
 const stepper=(text,value,change,name=text)=>{
   const minus=btn('−',()=>change(-1),'sq'),plus=btn('+',()=>change(1),'sq');
   minus.setAttribute('aria-label','صغّر '+name);plus.setAttribute('aria-label','كبّر '+name);
@@ -1347,13 +1570,13 @@ const picks=()=>[...picking].filter(i=>habits[i]);
 function resize(d){remember('اتغير الحجم');for(const i of picks()){const h=habits[i];h.size=clampStep(sizeOf(h)+d)-cardStep()}save();render()}
 function setRepeat(n){
   remember('اتغير التكرار');
-  for(const i of picks()){const h=habits[i];if(!h.fromGoal&&!h.bad)Object.assign(h,{freq:n,pick:0,days:[0,1,2,3,4,5,6]})}
+  for(const i of picks()){const h=habits[i];if(!h.bad&&h.freq!==n){keepPast(h);Object.assign(h,{freq:n,pick:0,days:[0,1,2,3,4,5,6]})}}
   save();render();
 }
 function duplicate(){
   remember('اتعملت نسخة');
   for(const i of picks()){const h=habits[i],id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    habits[id]=clean({...JSON.parse(JSON.stringify(h)),name:h.name+' (نسخة)',log:{},quests:[],timer:null,fromGoal:false,plan:[],end:'',created:today(),order:h.order+.5},id)}
+    habits[id]=clean({...JSON.parse(JSON.stringify(h)),name:h.name+' (نسخة)',log:{},quests:[],hist:[],nudge:'',timer:null,fromGoal:false,plan:[],end:'',created:today(),order:h.order+.5},id)}
   save();endPick();
 }
 function renderPickBar(){
@@ -1373,7 +1596,7 @@ function renderPickBar(){
         btn('أيوه امسح',()=>{remember('اتمسح');for(const i of picks()){delete habits[i];if(editing===i)resetForm()}save();endPick()},'danger'),btn('لأ',()=>{askDelete=false;render()}))
       :el('div',{className:'row'},copy,del,el('span',{className:'grow'}),up,down),
     size,
-    el('div',{className:'pickrow2'},repeat,cats().length?section:null)].filter(Boolean));
+    el('div',{className:'pickrow2'},repeat,cats().length?section:null),questTools()].filter(Boolean));
 }
 
 /* ---- timer (work and rest) and a separate stopwatch ---- */
