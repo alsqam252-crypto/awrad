@@ -378,15 +378,19 @@ const hhmm=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+'
 /* the day or the time of the wird is already behind us */
 const passed=(h,k)=>k<today()||(k===today()&&!!h.time&&hhmm()>h.time);
 let lateAsk=null;
+function askLate(id,k,toggle){
+  const h=habits[id];lateAsk={id,k,toggle};
+  $('lateText').textContent='"'+h.name+'"، '+(k<today()?'يوم '+short(k):'ميعادها '+time12(h.time));$('lateNo').checked=false;$('lateSheet').hidden=false;
+}
 function toggleDay(id,k){
   const h=habits[id];if(byAmount(h,k))return;const done=isDone(h,k);
-  if(!done&&!h.bad&&!opt('noLate')&&passed(h,k)){lateAsk={id,k};$('lateText').textContent='"'+h.name+'"، '+(k<today()?'يوم '+short(k):'ميعادها '+time12(h.time));$('lateNo').checked=false;$('lateSheet').hidden=false;return}
+  if(!done&&!h.bad&&!opt('noLate')&&passed(h,k)){askLate(id,k,true);return}
   change(id,k,x=>{x.done=!done;x.late=false})
 }
 function answerLate(late){
   const a=lateAsk;lateAsk=null;$('lateSheet').hidden=true;if(!a)return;
   if($('lateNo').checked)setOpt('noLate',true);
-  remember(late?'اتعلّمت قضاء':'اتعلّمت في وقتها');change(a.id,a.k,x=>{x.done=true;x.late=late})
+  remember(late?'اتعلّمت قضاء':'اتعلّمت في وقتها');change(a.id,a.k,x=>{if(a.toggle)x.done=true;x.late=late})
 }
 $('lateOn').onclick=()=>answerLate(false);$('lateQ').onclick=()=>answerLate(true);
 $('lateCancel').onclick=()=>{lateAsk=null;$('lateSheet').hidden=true};
@@ -436,7 +440,7 @@ function renderWeek(){
   for(const id of g.ids){const h=habits[id],row=el('div',{className:'circles'});
     for(let i=0;i<7;i++){const k=add(w.start,i),done=isDone(h,k);
       const b=btn(done?'✓':'',()=>toggleDay(id,k),'circle');b.setAttribute('aria-pressed',done);b.setAttribute('aria-label',h.name+' '+greg(k));
-      b.disabled=k>today()||byAmount(h,k);if(done&&byAmount(h,k))b.style.opacity=1;if(k>today()&&h.freq===0&&scheduled(h,k))b.classList.add('planned');
+      b.disabled=byAmount(h,k);if(done&&byAmount(h,k))b.style.opacity=1;if(k>today()&&h.freq===0&&scheduled(h,k))b.classList.add('planned');
       row.append(el('div',{},el('span',{textContent:DAYS[i][1]}),b,el('span',{textContent:date(k).getDate()}),h.type==='both'?el('div',{textContent:KINDS[kindOf(h,k)]||'·'}):null))}
     const due=h.freq||[0,1,2,3,4,5,6].filter(i=>scheduled(h,add(w.start,i))).length;
     parts.push(tint(el('div',{className:'card stack wird'},head(id,h),row,el('div',{className:'mute',textContent:w.start>today()?(h.end&&w.start>h.end?'المدة خلصت':h.freq<0?'من غير تحديد':'المطلوب: '+due+' يوم'):h.freq<0?'عملته '+weekDone(h,w.start)+' مرة':'الدرجة: '+Math.min(weekDone(h,w.start),due)+' من '+due+(due?' · '+Math.round(Math.min(weekDone(h,w.start),due)/due*100)+'%':'')})),h))}}
@@ -688,7 +692,7 @@ function clean(h,id){
   if(id===TIME){const days={};for(const k in h.days||{})if(isDay(k))days[k]=num(h.days[k]);return{days}}
   if(id===MOODS){const days={};for(const k in h.days||{})if(isDay(k)&&[1,2,3].includes(h.days[k]))days[k]=h.days[k];return{days}}
   const goal=num(h.goal),type=['check','min','count','both'].includes(h.type)?h.type:goal>0?'min':'check';
-  const log={};for(const k in h.log||{})if(isDay(k)){const e=h.log[k]||{};log[k]={min:num(e.min),count:num(e.count),done:!!e.done,late:!!e.late&&!!e.done,note:String(e.note||''),steps:Array.isArray(e.steps)?e.steps.filter(Number.isInteger):[]}}
+  const log={};for(const k in h.log||{})if(isDay(k)){const e=h.log[k]||{};log[k]={min:num(e.min),count:num(e.count),done:!!e.done,late:!!e.late,note:String(e.note||''),steps:Array.isArray(e.steps)?e.steps.filter(Number.isInteger):[]}}
   const days=(Array.isArray(h.days)?h.days:[]).filter(d=>[0,1,2,3,4,5,6].includes(d));
   const quests=(Array.isArray(h.quests)?h.quests:[]).filter(q=>q&&isDay(q.start)&&isDay(q.end)).map(q=>{
     const total=num(q.total),min=num(q.min),mode=['count','min','both','any','days'].includes(q.mode)?q.mode:total?'count':min?'min':'days',span=Math.round((date(q.end)-date(q.start))/864e5)+1;
@@ -740,7 +744,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='10';
+const VERSION='11';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -1070,7 +1074,14 @@ function suggestion(id,h){
 }
 
 /* ---- compact card ---- */
-function bump(id,k,field,n){remember('اتسجل');change(id,k,x=>x[field]=Math.max(0,Math.min(field==='min'?1440:100000,Math.round((x[field]+n)*1e4)/1e4)))}
+function bump(id,k,field,n){
+  const h=habits[id],was=isDone(h,k);remember('اتسجل');
+  change(id,k,x=>x[field]=Math.max(0,Math.min(field==='min'?1440:100000,Math.round((x[field]+n)*1e4)/1e4)));
+  if(!was&&isDone(h,k)){
+    if(!h.bad&&!opt('noLate')&&passed(h,k))askLate(id,k,false);
+    else if(h.log[k]&&h.log[k].late){h.log[k].late=false;save()}
+  }
+}
 function longest(h){
   const first=started(h);let best=0,n=0;
   if(h.freq<0)return 0;
@@ -1082,7 +1093,7 @@ function card(id,h){
   if(picking)return pickCard(id,h);
   const k=sel,e=entry(h,k),done=isDone(h,k),open=openCards.has(id),future=k>today();
   const check=btn(done?'✓':'',()=>{remember(done?'اتلغت العلامة':'اتعلّم');toggleDay(id,k)},'check');
-  check.setAttribute('aria-pressed',done);check.setAttribute('aria-label',(h.bad?'بعدت عنها: ':'تم: ')+h.name);if(future)check.disabled=true;
+  check.setAttribute('aria-pressed',done);check.setAttribute('aria-label',(h.bad?'بعدت عنها: ':'تم: ')+h.name);
   if(byAmount(h,k)){check.disabled=true;check.title='اتحقق بالهدف. صفّر لو عايز تلغيه'}
   const gm=goalMin(h,k),gc=goalCount(h,k),bits=[];
   if(gm)bits.push(num1(e.min)+'/'+gm+' د');else if(e.min)bits.push(dur(e.min));
@@ -1091,7 +1102,7 @@ function card(id,h){
   if(af&&h.aux.goal&&h.aux.per==='day'){const v=e[af];bits.push(af==='min'?num1(v)+'/'+h.aux.goal+' د':fq(v)+'/'+fq(h.aux.goal)+' '+h.unit)}
   if(h.freq>0)bits.push(weekDone(h,weekStart(k))+'/'+h.freq+' الأسبوع ده');
   if(h.time)bits.push(time12(h.time));
-  if(done&&e.late&&!byAmount(h,k))bits.push('قضاء');
+  if(done&&e.late)bits.push('قضاء');
   if(h.end&&h.end>=today())bits.push('فاضل '+days(today(),h.end)+' يوم');
   const s=h.freq>=0?streak(h):0;if(s)bits.push(h.bad?'بقالك '+s+' يوم بعيد':'🔥'+s);
   if(h.bad)bits.unshift(done?'بعدت عنها':'علّم لو بعدت عنها');
@@ -1100,26 +1111,26 @@ function card(id,h){
   const quest=questLine(h);if(quest)info.append(el('span',{className:'questline',textContent:quest}));
   info.setAttribute('aria-expanded',open);
   const percent=dayPct(h,k);
-  const top=el('div',{className:'line1'},check,info,el('span',{className:'pct',textContent:future?'':percent+'%'}));
+  const top=el('div',{className:'line1'},check,info,el('span',{className:'pct',textContent:percent+'%'}));
   if(ordering){
     const list=ids().filter(i=>habits[i].cat===h.cat),at=list.indexOf(id);
     for(const [t,d,l] of [['▲',-1,'لفوق'],['▼',1,'لتحت']]){const b=btn(t,()=>{remember('اتغير الترتيب');const o=habits[list[at+d]];const a=h.order;h.order=o.order;o.order=a;save();render()},'quick');b.disabled=!list[at+d];b.setAttribute('aria-label',l+' '+h.name);top.append(b)}
   }else if(h.timer){const c=el('span',{className:'clock',textContent:clock(h.timer.start)});c.dataset.start=h.timer.start;top.append(c,btn('وقّف',()=>toggleTimer(id),'quick primary'))}
-  else if(!future){
+  else{
     if(gc||h.type==='count'||h.type==='both'||wantsCount(h))top.append(btn('+1',()=>bump(id,k,'count',1),'quick'));
     if(gm||h.type==='min'||h.type==='both'||auxField(h)==='min')top.append(btn('+5 د',()=>bump(id,k,'min',5),'quick'));
   }
-  const c=tint(el('div',{className:'card wird'+(done?' done':'')+(done&&e.late&&!byAmount(h,k)?' late':'')+(h.bad?' bad':'')},top),h);
+  const c=tint(el('div',{className:'card wird'+(done?' done':'')+(done&&e.late?' late':'')+(h.bad?' bad':'')},top),h);
   c.dataset.id=id;c.style.setProperty('--k',1+sizeOf(h)*.12);
   const main=gm||gc;
-  if(main&&!future){const i=el('i');i.style.width=Math.min(100,(gm?e.min:e.count)/main*100)+'%';i.style.background='var(--c)';c.append(el('div',{className:'bar thin'},i))}
+  if(main){const i=el('i');i.style.width=Math.min(100,(gm?e.min:e.count)/main*100)+'%';i.style.background='var(--c)';c.append(el('div',{className:'bar thin'},i))}
   if(!open)return c;
 
   const body=el('div',{className:'stack body'});
   const actions=()=>confirming===id?el('div',{className:'row'},el('span',{textContent:'تمسح الورد وكل سجله؟'}),
       btn('أيوه امسح',()=>{remember('اتمسح الورد');delete habits[id];confirming=null;if(editing===id)resetForm();save();render()},'danger'),btn('لأ',()=>{confirming=null;render()}))
     :el('div',{className:'row'},btn('تعديل',()=>edit(id)),btn('مسح',()=>{confirming=id;render()},'danger'));
-  if(future){if(h.time&&!(h.end&&h.end<today()))body.append(el('div',{},calLink(h)));body.append(actions());c.append(body);return c}
+  if(future&&h.time&&!(h.end&&h.end<today()))body.append(el('div',{},calLink(h)));
   if(h.freq>=0){const t=date(today());body.append(el('div',{className:'score'},
     ...[['الأسبوع',weekStart(today())],['الشهر',key(new Date(t.getFullYear(),t.getMonth(),1,12))],['من البداية',started(h)]].map(([l,from])=>el('div',{},el('span',{className:'mute',textContent:l}),el('b',{textContent:score(id,from)})))))}
   if(af&&h.aux.goal&&h.aux.per==='week'){let v=0;const ws=weekStart(k);for(let n=0;n<7;n++)v+=entry(h,add(ws,n))[af];
@@ -1168,11 +1179,11 @@ function renderToday(){
   $('hDate').textContent=hijri(sel);
   $('toggles').replaceChildren(...[['يومي',mine,()=>{mine=!mine;ordering=false}],['إخفاء المنجز',!!opt('hideDone'),()=>setOpt('hideDone',!opt('hideDone'))],['🔍 بحث',searching,()=>{searching=!searching;if(!searching){query='';$('search').value=''}else setTimeout(()=>$('search').focus())}]].map(([l,on,fn])=>{const b=btn(l,()=>{fn();render()},'chip');b.setAttribute('aria-pressed',on);return b}));
   $('toggles').hidden=!all.length;
-  const out=[],finished=[],split=!picking&&!future;
+  const out=[],finished=[],split=!picking;
   const sort=i=>split&&isDone(habits[i],sel)?(finished.push(i),false):true;
   if(future){
-    out.push(el('div',{className:'card mute',textContent:'يوم لسه جاي: للعرض بس، والتسجيل يوم ما ييجي.'}));
-    listGroups(out,i=>scheduled(habits[i],sel));
+    out.push(el('div',{className:'card mute',textContent:'يوم لسه جاي. لو عملت ورد قبل ميعاده علّم عليه من دلوقتي.'}));
+    listGroups(out,i=>(scheduled(habits[i],sel)||isDone(habits[i],sel))&&sort(i));
   }else if(mine){
     const list=due.filter(inFilter).sort((a,b)=>(habits[a].time||'99').localeCompare(habits[b].time||'99')).filter(sort);
     out.push(...list.map(i=>card(i,habits[i])));
@@ -1185,8 +1196,8 @@ function renderToday(){
   if(ready&&!all.length)$('list').append(el('div',{className:'card mute',textContent:'لسه مفيش أوراد. اعمل أقسامك من "الأقسام"، وبعدين اضغط + وضيف أول ورد.'}));
   for(const i in typed){const x=$(i);if(x){x.value=typed[i];if(i===focus)x.focus()}}
   const extra=[];
-  if(due.length&&!future)extra.push(el('div',{className:'card',textContent:(sel===t?'درجة النهارده: ':'درجة اليوم ده: ')+done+' من '+due.length+' · '+Math.round(done/due.length*100)+'%'}));
-  if(optOn('cheer')&&!future&&due.length&&done===due.length)extra.push(el('div',{className:'card alert',textContent:'ما شاء الله، خلصت كل أوراد اليوم 🌿'}));
+  if(due.length)extra.push(el('div',{className:'card',textContent:(sel===t?'درجة النهارده: ':'درجة اليوم ده: ')+done+' من '+due.length+' · '+Math.round(done/due.length*100)+'%'}));
+  if(optOn('cheer')&&due.length&&done===due.length)extra.push(el('div',{className:'card alert',textContent:'ما شاء الله، خلصت كل أوراد اليوم 🌿'}));
   const line=sentence();if(line)extra.push(el('div',{className:'mute',textContent:line}));
   if(optOn('mood')&&all.length&&sel<=t){
     const current=((habits[MOODS]||{}).days||{})[sel]||0;
@@ -1312,7 +1323,8 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 10',['زرار مشاركة ونسخ الرابط (من الإعدادات).','لو علّمت على ورد عدّى وقته: في وقته ولا قضاء؟ والقضاء أصفر فاتح.','الورد بالعدد ممكن تسجل دقايقه كمان، والعكس، بهدف أو من غير.','المقدار ممكن يبقى ¼ أو ⅓ أو ½ أو ¾.','إحصائيات القسم لوحده من الملخص.']],
+const NEWS=[['النسخة 11',['سؤال "في وقته ولا قضاء" بيظهر كمان لما توصل للهدف بالعدد أو الدقايق في يوم فات.','تقدر تعلّم على أوراد الأيام الجاية (بكرة أو الأسبوع اللي بعده).']],
+  ['النسخة 10',['زرار مشاركة ونسخ الرابط (من الإعدادات).','لو علّمت على ورد عدّى وقته: في وقته ولا قضاء؟ والقضاء أصفر فاتح.','الورد بالعدد ممكن تسجل دقايقه كمان، والعكس، بهدف أو من غير.','المقدار ممكن يبقى ¼ أو ⅓ أو ½ أو ¾.','إحصائيات القسم لوحده من الملخص.']],
   ['النسخة 9',['التحديات جوه الورد، وإعادة التوزيع بإذنك.','المخزن والمهام وزرار +.','تاريخ تعديل الورد.']]];
 $('news').replaceChildren(...NEWS.map(([t,list])=>el('div',{},el('b',{textContent:t}),...list.map(x=>el('div',{className:'mute',textContent:'• '+x})))));
 const siteUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
@@ -1492,7 +1504,7 @@ function renderOne(){
   const t=totals([oneId],started(h),today());
   const stats=card0(null,el('div',{className:'stats'},tile(dur(min),'مجموع الوقت'),tile(fq(count)+(h.unit?' '+h.unit:''),'مجموع العدد'),tile(done,'أيام تمت'),
     tile(pc(t),'الالتزام'),tile(h.freq<0?'—':streak(h),h.freq>0?'أسابيع متتالية':'متتالية'),tile(h.freq<0?'—':longest(h),'أطول سلسلة'),
-    tile(active?dur(min/active):'—','متوسط الوقت'),tile(active?fq(count/active):'—','متوسط العدد'),tile(Object.keys(h.log).filter(k=>h.log[k].late&&h.log[k].done).length,'أيام قضاء'),tile(best?short(best):'—','أحسن يوم')));
+    tile(active?dur(min/active):'—','متوسط الوقت'),tile(active?fq(count/active):'—','متوسط العدد'),tile(Object.keys(h.log).filter(k=>h.log[k].late&&isDone(h,k)).length,'أيام قضاء'),tile(best?short(best):'—','أحسن يوم')));
   const d=date(today());let labels,values;
   const value=(a,b)=>oneMetric==='done'?(()=>{let n=0;for(let k=a;k<=b&&k<=today();k=add(k,1))if(isDone(h,k))n++;return n})():measure([oneId],a,b,oneMetric);
   if(oneRange==='year'){labels=Array.from({length:12},(_,i)=>i+1);values=labels.map((_,m)=>{const a=key(new Date(d.getFullYear(),m,1,12));return a>today()?null:value(a,key(new Date(d.getFullYear(),m+1,0,12)))})}
