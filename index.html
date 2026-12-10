@@ -768,7 +768,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='12';
+const VERSION='13';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -1484,7 +1484,8 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 12',['زرار + ← مشروع: واجب بكمية ومدة، أو امتحان بدروسه، والتطبيق يقسمها على الأيام.','أيام راحة وأيام احتياطي، وتعديل كمية أي يوم.','لو اتأخرت بيسألك: وزّع، أو مد المدة، أو سيبه.','عد تنازلي للامتحان واسم درس النهارده.']],
+const NEWS=[['النسخة 13',['تقرير PDF تفصيلي للطباعة: ملخص، جدول يوم بيوم لكل قسم (✓ في وقتها، ◐ قضاء، ✗ ما اتعملش)، المشاريع والمهام، وصفحة للمراجعة بخط إيدك.']],
+  ['النسخة 12',['زرار + ← مشروع: واجب بكمية ومدة، أو امتحان بدروسه، والتطبيق يقسمها على الأيام.','أيام راحة وأيام احتياطي، وتعديل كمية أي يوم.','لو اتأخرت بيسألك: وزّع، أو مد المدة، أو سيبه.','عد تنازلي للامتحان واسم درس النهارده.']],
   ['النسخة 11',['سؤال "في وقته ولا قضاء" بيظهر كمان لما توصل للهدف بالعدد أو الدقايق في يوم فات.','تقدر تعلّم على أوراد الأيام الجاية (بكرة أو الأسبوع اللي بعده).']],
   ['النسخة 10',['زرار مشاركة ونسخ الرابط (من الإعدادات).','لو علّمت على ورد عدّى وقته: في وقته ولا قضاء؟ والقضاء أصفر فاتح.','الورد بالعدد ممكن تسجل دقايقه كمان، والعكس، بهدف أو من غير.','المقدار ممكن يبقى ¼ أو ⅓ أو ½ أو ¾.','إحصائيات القسم لوحده من الملخص.']],
   ['النسخة 9',['التحديات جوه الورد، وإعادة التوزيع بإذنك.','المخزن والمهام وزرار +.','تاريخ تعديل الورد.']]];
@@ -1605,13 +1606,13 @@ function renderSummary(){
     parts.push(card0('تقييم الأيام والالتزام',table(rows)));
   }
   const d=date(today()),m0=key(new Date(d.getFullYear(),d.getMonth(),1,12));
-  if(all.length)parts.push(el('div',{className:'card stack'},el('strong',{textContent:'تنزيل تقرير PDF'}),el('div',{className:'row'},...[['week','الأسبوع'],['month','الشهر'],['year','السنة']].map(([k,l])=>btn(l,()=>pdfReport(k),'primary grow')))));
+  if(all.length)parts.push(el('div',{className:'card stack'},el('strong',{textContent:'تنزيل تقرير تفصيلي PDF (للطباعة)'}),el('div',{className:'row'},...[['week','الأسبوع'],['month','الشهر'],['year','السنة']].map(([k,l])=>btn(l,()=>pdfReport(k),'primary grow')))));
   const lead=cats().length?1:0;
   $('vSum').replaceChildren(...parts.map((p,n)=>n>lead&&p.querySelector?foldCard(p):p));
   const map=$('vSum').querySelector('.heat');
   if(map&&heatYear===d.getFullYear()){map.closest('details').addEventListener('toggle',()=>requestAnimationFrame(()=>map.dispatchEvent(new Event('place'))));map.addEventListener('place',()=>{const box=map.parentNode,col=Math.floor((days(heatYear+'-01-01',today())+(date(heatYear+'-01-01').getDay()+1)%7-1)/7);box.scrollLeft=-Math.max(0,col*12-box.clientWidth+24)});map.dispatchEvent(new Event('place'))}
 }
-/* A4 pages drawn on a canvas (so Arabic is shaped by the browser) and wrapped in a PDF */
+/* A4 landscape pages drawn on a canvas (so Arabic is shaped by the browser) and wrapped in a PDF */
 function pdfBlob(jpegs){
   const enc=new TextEncoder(),parts=[],offsets=[];let size=0;
   const push=x=>{const b=typeof x==='string'?enc.encode(x):x;parts.push(b);size+=b.length};
@@ -1619,42 +1620,101 @@ function pdfBlob(jpegs){
   push('%PDF-1.4\n');
   obj(1,'<</Type/Catalog/Pages 2 0 R>>');
   obj(2,'<</Type/Pages/Count '+jpegs.length+'/Kids['+jpegs.map((_,n)=>(3+n*3)+' 0 R').join(' ')+']>>');
-  jpegs.forEach((jpg,n)=>{const page=3+n*3,draw='q 595 0 0 842 0 0 cm /I Do Q';
-    obj(page,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I '+(page+2)+' 0 R>>>>/Contents '+(page+1)+' 0 R>>');
+  jpegs.forEach((jpg,n)=>{const page=3+n*3,draw='q 842 0 0 595 0 0 cm /I Do Q';
+    obj(page,'<</Type/Page/Parent 2 0 R/MediaBox[0 0 842 595]/Resources<</XObject<</I '+(page+2)+' 0 R>>>>/Contents '+(page+1)+' 0 R>>');
     obj(page+1,'<</Length '+draw.length+'>>',draw);
-    obj(page+2,'<</Type/XObject/Subtype/Image/Width 1240/Height 1754/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>',jpg)});
+    obj(page+2,'<</Type/XObject/Subtype/Image/Width 1754/Height 1240/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length '+jpg.length+'>>',jpg)});
   const start=size,count=3+jpegs.length*3;
   push('xref\n0 '+count+'\n0000000000 65535 f \n');
   for(let n=1;n<count;n++)push(String(offsets[n]).padStart(10,'0')+' 00000 n \n');
   push('trailer\n<</Size '+count+'/Root 1 0 R>>\nstartxref\n'+start+'\n%%EOF');
   return new Blob(parts,{type:'application/pdf'});
 }
+/* a detailed report: summary, a day-by-day grid per section, projects and tasks, and room to write */
 async function pdfReport(kind){
   const t=today(),d=date(t),w=weekInfo(t);
   const [title,from,to,file]=kind==='week'?['تقرير الأسبوع '+w.n+' من '+w.year,w.start,add(w.start,6),'week-'+w.year+'-'+w.n]
     :kind==='month'?['تقرير '+monthName(d.getMonth())+' '+d.getFullYear(),key(new Date(d.getFullYear(),d.getMonth(),1,12)),key(new Date(d.getFullYear(),d.getMonth()+1,0,12)),'month-'+t.slice(0,7)]
     :['تقرير سنة '+d.getFullYear(),d.getFullYear()+'-01-01',d.getFullYear()+'-12-31','year-'+d.getFullYear()];
-  const FONT='"IBM Plex Sans Arabic",Tahoma,sans-serif';
+  const upto=t<to?t:to,year=kind==='year',FONT='"IBM Plex Sans Arabic",Tahoma,sans-serif',W=1754,H=1240,R=W-60,L=60,pages=[];
   try{await Promise.all([document.fonts.load('28px "IBM Plex Sans Arabic"','تقرير'),document.fonts.load('bold 28px "IBM Plex Sans Arabic"','تقرير')])}catch(e){}
-  const rows=ids().map(i=>{const h=habits[i],x=totals([i],from,t<to?t:to);let n=0;for(let k=from;k<=to&&k<=t;k=add(k,1))if(isDone(h,k))n++;
-    const count=measure([i],from,t<to?t:to,'count');return[h.name,pc(x),String(n),dur(x.min),count?count+' '+h.unit:'—']});
-  const all=totals(ids(),from,t<to?t:to),pages=[],PER=26,widths=[470,170,140,180,160];
-  for(let p=0;p<Math.max(1,Math.ceil(rows.length/PER));p++){
-    const c=document.createElement('canvas');c.width=1240;c.height=1754;const g=c.getContext('2d');
-    g.fillStyle='#fff';g.fillRect(0,0,1240,1754);g.direction='rtl';g.textAlign='right';g.textBaseline='middle';g.fillStyle='#000';
-    g.font='bold 48px '+FONT;g.fillText(title,1180,100);
-    g.font='28px '+FONT;g.fillText('أوراد · '+greg(from)+' – '+greg(to),1180,170);
-    g.fillText('الالتزام: '+pc(all)+' · الوقت: '+dur(all.min),1180,220);
-    const line=(cells,y,bold)=>{let x=1180;g.font=(bold?'bold ':'')+'26px '+FONT;
-      cells.forEach((v,n)=>{g.fillText(v,x-10,y,widths[n]-20);x-=widths[n]})};
-    g.fillStyle='#e8f1ee';g.fillRect(60,270,1120,54);g.fillStyle='#000';
-    line(['الورد','الالتزام','أيام تمت','الوقت','العدد'],297,true);
-    rows.slice(p*PER,(p+1)*PER).forEach((row,n)=>{const y=354+n*52;line(row,y);g.fillStyle='#ddd';g.fillRect(60,y+25,1120,1);g.fillStyle='#000'});
-    const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),bytes=new Uint8Array(bin.length);
-    for(let n=0;n<bin.length;n++)bytes[n]=bin.charCodeAt(n);
-    pages.push(bytes);
-  }
-  dl.save({filename:'awrad-'+file+'.pdf',data:pdfBlob(pages)});
+  let g,y=0;
+  const say=(s,x,yy,n,bold,max,al)=>{g.font=(bold?'bold ':'')+(n||24)+'px '+FONT;g.textAlign=al||'right';g.fillStyle='#000';g.fillText(String(s),x,yy,max);g.textAlign='right'};
+  const line=(yy,col)=>{g.fillStyle=col||'#ccc';g.fillRect(L,yy,W-2*L,1);g.fillStyle='#000'};
+  const page=sub=>{const c=document.createElement('canvas');c.width=W;c.height=H;g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,W,H);g.direction='rtl';g.textBaseline='middle';
+    say(title+(sub?' · '+sub:''),R,56,38,true);say('أوراد · '+greg(from)+' – '+greg(to)+' | '+hijri(from)+' – '+hijri(to),R,104,22);line(130,'#000');pages.push(c);y=150};
+  /* symbols are drawn as shapes, so they print the same everywhere and read without colour */
+  const sym=(type,cx,cy,r)=>{g.lineWidth=3;g.strokeStyle=type==='off'?'#888':'#000';g.fillStyle='#000';g.beginPath();
+    if(type==='ok'){g.moveTo(cx-r,cy);g.lineTo(cx-r/3,cy+r*.8);g.lineTo(cx+r,cy-r*.8);g.stroke()}
+    else if(type==='late'){g.arc(cx,cy,r,0,Math.PI*2);g.stroke();g.beginPath();g.arc(cx,cy,r,Math.PI/2,Math.PI*1.5);g.fill()}
+    else if(type==='miss'){g.moveTo(cx-r,cy-r);g.lineTo(cx+r,cy+r);g.moveTo(cx+r,cy-r);g.lineTo(cx-r,cy+r);g.stroke()}
+    else if(type==='off'){g.moveTo(cx-r*.6,cy);g.lineTo(cx+r*.6,cy);g.stroke()}
+    g.lineWidth=1;g.strokeStyle='#000'};
+  const stat=(list,a,b)=>{let ok=0,late=0;for(const i of list){const h=habits[i];for(let k=a;k<=b;k=add(k,1))if(isDone(h,k)){if(entry(h,k).late)late++;else ok++}}
+    const x=totals(list,a,b);return{ok,late,miss:Math.max(0,x.due-x.done),due:x.due,done:x.done,pct:x.pct,min:x.min}};
+  const cellType=(h,k)=>{if(k>t)return'';if(isDone(h,k))return entry(h,k).late?'late':'ok';if(!at(h,k).freq)return counts(h,k)?'miss':'off';return''};
+  const all=ids(),S=stat(all,from,upto);
+  /* 1. summary */
+  page('الملخص');
+  [[pc(S),'الالتزام'],[S.ok,'في وقتها'],[S.late,'قضاء'],[S.miss,'ما اتعملش'],[dur(S.min),'الوقت']].forEach(([v,l],n)=>{const x=R-n*330;say(v,x,y+40,60,true,300);say(l,x,y+100,26,false,300)});
+  y+=150;line(y);y+=36;
+  say('حسب القسم',R,y,30,true);y+=46;
+  const X=[R,R-640,R-800,R-960,R-1120];
+  g.fillStyle='#e8f1ee';g.fillRect(L,y-22,W-2*L,44);['القسم','الالتزام','في وقتها','قضاء','ما اتعملش'].forEach((v,n)=>say(v,X[n]-10,y,24,true,n?150:620));y+=44;
+  let shown=0;
+  for(const grp of groups()){if(!grp.ids.length||y>H-430)continue;const x=stat(grp.ids,from,upto);shown++;
+    [grp.name,pc(x),x.ok,x.late,x.miss].forEach((v,n)=>say(v,X[n]-10,y,23,false,n?150:620));line(y+22);y+=44}
+  y+=26;line(y);y+=36;
+  const wd=Array.from({length:7},()=>({due:0,done:0}));
+  for(const i of all){const h=habits[i];for(let k=from;k<=upto;k=add(k,1))if(!at(h,k).freq&&counts(h,k)){const e=wd[date(k).getDay()];e.due++;if(isDone(h,k))e.done++}}
+  const rank=wd.map((e,n)=>({n,r:e.due?e.done/e.due:null,due:e.due})).filter(e=>e.due>=2).sort((a,b)=>b.r-a.r),dayName=n=>(DAYS.find(x=>x[0]===n)||[0,''])[1];
+  const notes=[];
+  if(!year&&rank.length>=2){notes.push('أحسن يوم: '+dayName(rank[0].n)+' ('+Math.round(rank[0].r*100)+'%) · أصعب يوم: '+dayName(rank[rank.length-1].n)+' ('+Math.round(rank[rank.length-1].r*100)+'%)')}
+  else if(rank.length>=2)notes.push('أحسن يوم في الأسبوع: '+dayName(rank[0].n)+' ('+Math.round(rank[0].r*100)+'%) · أصعب يوم: '+dayName(rank[rank.length-1].n)+' ('+Math.round(rank[rank.length-1].r*100)+'%)');
+  const moods=(habits[MOODS]||{}).days||{},mc={1:0,2:0,3:0};for(const k in moods)if(k>=from&&k<=to&&mc[moods[k]]!==undefined)mc[moods[k]]++;
+  if(mc[1]+mc[2]+mc[3])notes.push('تقييم الأيام: ممتاز '+mc[3]+' · عادي '+mc[2]+' · تعبان '+mc[1]);
+  const tl=taskList().filter(x=>(x.date&&x.date>=from&&x.date<=to)||(x.done&&x.done>=from&&x.done<=to));
+  if(tl.length)notes.push('المهام: '+tl.filter(x=>x.done).length+' اتعملت من '+tl.length);
+  const nProj=all.filter(i=>habits[i].proj).length;if(nProj)notes.push('مشاريع وامتحانات: '+nProj);
+  notes.forEach(n=>{say(n,R,y,26);y+=44});
+  /* 2. the grid */
+  const cols=year?Array.from({length:12},(_,m)=>{const a=d.getFullYear()+'-'+String(m+1).padStart(2,'0')+'-01',b=key(new Date(d.getFullYear(),m+1,0,12));return{top:monthName(m),a,b,cell:(h,i)=>a>t?{}:{text:pc(totals([i],a,b<upto?b:upto))}}})
+    :Array.from({length:days(from,to)},(_,n)=>{const k=add(from,n);return{top:String(date(k).getDate()),sub:kind==='week'?dayName(date(k).getDay()):'',cell:h=>({type:cellType(h,k)})}});
+  const nameW=340,statW=84,cw=Math.min(kind==='week'?112:year?84:60,(W-2*L-nameW-statW*4)/cols.length),sx=R-nameW-cols.length*cw;
+  const head=()=>{g.fillStyle='#e8f1ee';g.fillRect(L,y,W-2*L,66);say('الورد',R-10,y+33,24,true,nameW-20);
+    cols.forEach((c,n)=>{const x=R-nameW-n*cw-cw/2;say(c.top,x,y+(c.sub?20:33),year?20:22,true,cw-2,'center');if(c.sub)say(c.sub,x,y+47,18,false,cw-2,'center')});
+    [['ok'],['late'],['miss'],['%']].forEach(([ty],j)=>{const x=sx-j*statW-statW/2;if(ty==='%')say('%',x,y+33,24,true,statW,'center');else sym(ty,x,y+33,10)});
+    y+=66};
+  const need=h=>{if(y+h>H-80){page('تابع');head()}};
+  page(year?'الشهور':'يوم بيوم');head();
+  for(const grp of groups()){if(!grp.ids.length)continue;need(40+44);const x=stat(grp.ids,from,upto);
+    g.fillStyle='#f0f0f0';g.fillRect(L,y,W-2*L,40);say(grp.name+' · '+pc(x),R-10,y+20,24,true);y+=40;
+    for(const i of grp.ids){need(44);const h=habits[i],s=stat([i],from,upto);
+      say(label(h),R-10,y+22,23,false,nameW-20);
+      cols.forEach((c,n)=>{const x=R-nameW-n*cw-cw/2,v=c.cell(h,i);if(v.type)sym(v.type,x,y+22,Math.min(9,cw/3));else if(v.text)say(v.text,x,y+22,19,false,cw-2,'center')});
+      [s.ok,s.late,s.miss,pc(s)].forEach((v,j)=>say(v,sx-j*statW-statW/2,y+22,22,j===3,statW-4,'center'));
+      line(y+43,'#ddd');y+=44}}
+  /* 3. projects and tasks */
+  page('المشاريع والمهام');
+  say('المشاريع والامتحانات',R,y+10,30,true);y+=56;
+  const projs=all.filter(i=>habits[i].proj);
+  if(!projs.length){say('مفيش مشاريع.',R,y,24);y+=46}
+  for(const i of projs.slice(0,12)){const h=habits[i],p=h.proj,x=projState(h);
+    say(label(h)+(p.kind==='exam'?' (امتحان '+greg(p.exam)+')':''),R,y,24,false,700);say(greg(p.start)+' – '+greg(p.end),R-720,y,22,false,400);
+    say(fq(x.all)+' من '+fq(p.total)+' '+h.unit,R-1130,y,22,false,300);say(Math.min(100,Math.floor(x.all/p.total*100))+'%',R-1440,y,24,true,100);line(y+22);y+=46}
+  y+=30;say('المهام ('+tl.filter(x=>x.done).length+' من '+tl.length+')',R,y,30,true);y+=50;
+  if(!tl.length){say('مفيش مهام في الفترة دي.',R,y,24);y+=46}
+  for(const x of tl.slice(0,16)){if(y>H-110)break;g.strokeStyle='#000';g.strokeRect(R-24,y-10,20,20);if(x.done)sym('ok',R-14,y,8);
+    say(x.text+(x.date?' · '+short(x.date):'')+(x.done?' · تمت '+short(x.done):''),R-44,y,23,false,1200);y+=40}
+  /* 4. room to write by hand */
+  page('مراجعتي بخط إيدي');
+  for(const q of ['أحسن حاجة حصلت','إيه اللي عطّلني','هعدّل إيه في الفترة الجاية']){say(q,R,y+10,30,true);y+=40;for(let n=0;n<4;n++){y+=58;line(y,'#888')}y+=36}
+  /* footer on every page: what the symbols mean, and the page number */
+  pages.forEach((c,n)=>{g=c.getContext('2d');g.direction='rtl';g.textBaseline='middle';let x=R;
+    for(const [ty,l] of [['ok','في وقتها'],['late','قضاء'],['miss','ما اتعملش'],['off','مش من أيامه']]){sym(ty,x-10,H-36,10);say(l,x-30,H-36,20,false,200);x-=230}
+    say('صفحة '+(n+1)+' من '+pages.length,L,H-36,20,false,200,'left')});
+  const out=pages.map(c=>{const bin=atob(c.toDataURL('image/jpeg',.92).split(',')[1]),bytes=new Uint8Array(bin.length);for(let n=0;n<bin.length;n++)bytes[n]=bin.charCodeAt(n);return bytes});
+  dl.save({filename:'awrad-'+file+'.pdf',data:pdfBlob(out)});
 }
 function renderOne(){
   if(!habits[oneId]||oneId.startsWith('_'))oneId=ids()[0]||'';
