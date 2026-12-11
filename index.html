@@ -227,7 +227,7 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
     <div id="colorRow"><div>لون الورد</div><div class="row" id="colors"></div></div>
     <div class="mute" id="colorNote">الورد هياخد لون القسم تلقائي.</div>
     <label>خطوات داخل الورد (اختياري، كل خطوة في سطر)<textarea id="steps" rows="3" maxlength="600"></textarea></label>
-    <label class="row">تحدي لمدة <input type="number" id="challenge" min="1" max="1000" inputmode="numeric"> يوم <span class="mute">سيبها فاضية لو مفتوح</span></label>
+    <label class="row" hidden>تحدي لمدة <input type="number" id="challenge" min="1" max="1000" inputmode="numeric"> يوم <span class="mute">سيبها فاضية لو مفتوح</span></label>
     <label>ميعاد ثابت (اختياري)<input type="time" id="time"></label>
     <details id="calBox"><summary>تفاصيل حدث التقويم (اختياري)</summary><div class="stack">
       <label class="row">مدة الحدث بالدقايق <input type="number" id="calMin" min="5" max="1440" inputmode="numeric" placeholder="30"></label>
@@ -293,7 +293,10 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
     <label id="pExamRow">تاريخ الامتحان<input id="pExam" type="date"></label>
     <label id="pItemsRow">الدروس (اختياري، كل درس في سطر)<textarea id="pItems" rows="4" maxlength="3000"></textarea></label>
     <label>من يوم<input id="pStart" type="date"></label>
+    <label id="pMinRow" class="row"><input type="checkbox" id="pMin"> الكمية بالدقايق (مش عدد)</label>
     <label id="pEndRow">لحد يوم<input id="pEnd" type="date"></label>
+    <label id="pPerRow">أو: الكمية في اليوم (وأنا أحسب النهاية)<input id="pPer" type="text" inputmode="decimal" placeholder="مثلاً 1"></label>
+    <label class="row"><input type="checkbox" id="pFollow" checked> الترتيب: الخطة تمشي مع تقدمي</label>
     <label>أيام احتياطي في الآخر<input id="pSpare" type="number" min="0" max="60" inputmode="numeric" value="0"></label>
     <div class="stack"><div>أيام راحة (اختياري)</div><div class="chips" id="pRest"></div></div>
     <div class="mute" id="pPreview"></div><div class="alert card" id="pErr" hidden></div>
@@ -370,8 +373,8 @@ function keepPast(old,into=old){
   if(started(old)<=until&&!(last&&last.until>=until))into.hist=[...list,{until,type:old.type,goal:old.goal,goal2:old.goal2,mode:old.mode,freq:old.freq,pick:old.pick,days:[...old.days],unit:old.unit,plan:old.plan||[]}];
 }
 const planAt=(h,k)=>{let p=h.plan[0];for(const x of h.plan)if(x[0]<=k)p=x;return p};
-const goalMin=(h,k=today())=>{const c=at(h,k);return c.plan&&c.plan.length?planAt(c,k)[2]||0:c.type==='min'||c.type==='both'?c.goal:0};
-const goalCount=(h,k=today())=>{if(h.proj)return h.proj.sched[k]||0;const c=at(h,k);if(c.plan&&c.plan.length)return planAt(c,k)[1]||0;return c.type==='count'?c.goal:c.type==='both'?c.goal2:0};
+const goalMin=(h,k=today())=>{if(h.proj)return h.type==='min'?h.proj.sched[k]||0:0;const c=at(h,k);return c.plan&&c.plan.length?planAt(c,k)[2]||0:c.type==='min'||c.type==='both'?c.goal:0};
+const goalCount=(h,k=today())=>{if(h.proj)return h.type==='min'?0:h.proj.sched[k]||0;const c=at(h,k);if(c.plan&&c.plan.length)return planAt(c,k)[1]||0;return c.type==='count'?c.goal:c.type==='both'?c.goal2:0};
 const metMin=(h,k)=>goalMin(h,k)>0&&entry(h,k).min>=goalMin(h,k)-EPS;
 const metCount=(h,k)=>goalCount(h,k)>0&&entry(h,k).count>=goalCount(h,k)-EPS;
 function byAmount(h,k){
@@ -725,7 +728,7 @@ function clean(h,id){
   const dates=a=>(Array.isArray(a)?a:[]).filter(isDay);
   const proj=(()=>{const p=h.proj;if(!p||!isDay(p.start)||!isDay(p.end))return null;const sched={};
     for(const k in p.sched||{})if(isDay(k)&&num(p.sched[k])>0)sched[k]=num(p.sched[k]);
-    return{kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
+    return{rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
   return{proj,aux:{on:!!(h.aux&&h.aux.on),goal:num(h.aux&&h.aux.goal),per:h.aux&&h.aux.per==='week'?'week':'day'},quests,hist,noAsk:!!h.noAsk,nudge:isDay(h.nudge)?h.nudge:'',bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
     time:/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)?h.time:'',remind:!!h.remind,days:days.length?days:[0,1,2,3,4,5,6],created:isDay(h.created)?h.created:today(),order:num(h.order),
     timer:h.timer&&isDay(h.timer.day)?{start:num(h.timer.start),day:h.timer.day}:null,log};
@@ -768,7 +771,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='13';
+const VERSION='14';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -1014,8 +1017,7 @@ function lateCard(id,q,x){
 function lateCards(){
   const out=[];
   for(const i of ids()){const h=habits[i];if(h.noAsk)continue;
-    for(const q of h.quests||[]){const x=questState(h,q);if(x.behind&&q.asked!==today())out.push(lateCard(i,q,x))}
-    if(h.proj&&h.proj.asked!==today()){const x=projState(h);if(x.behind||x.over)out.push(projLateCard(i,h,x))}}
+    if(h.proj&&h.proj.asked<weekStart(today())){const x=projState(h);if(x.behind||x.over)out.push(projLateCard(i,h,x))}}
   return out;
 }
 function questForm(id,h){
@@ -1079,7 +1081,7 @@ function renderQuests(){
 
 /* ---- projects and exams: an amount spread over dated days, kept as a plan he can change ---- */
 const gap=(a,b)=>Math.round((date(b)-date(a))/864e5);
-const projDays=p=>{const out=[];for(let k=p.start;k<=p.end&&out.length<1000;k=add(k,1))out.push(k);return out};
+const projDays=p=>{const out=[];for(let k=p.start;k<=p.end&&out.length<6000;k=add(k,1))out.push(k);return out};
 /* an even split in whole numbers when the amount is whole */
 function dist(total,list){
   const out={},n=list.length;if(!n)return out;
@@ -1087,22 +1089,24 @@ function dist(total,list){
   list.forEach((k,i)=>{let v=base;if(whole){if(i<extra)v+=1}else if(i===n-1)v=num1(base+extra);if(v>0)out[k]=v});
   return out;
 }
+const pVal=(h,e)=>(h.type==='min'?e.min:e.count)||0;
+const restDay=(p,k)=>p.off.includes(k)||p.rest.includes(date(k).getDay());
 function doneBefore(h){
   const p=h.proj,up=add(today(),-1)<p.end?add(today(),-1):p.end;let n=0;
-  for(const k in h.log)if(k>=p.start&&k<=up)n+=h.log[k].count;
+  for(const k in h.log)if(k>=p.start&&k<=up)n+=pVal(h,h.log[k]);
   return num1(n);
 }
 function projState(h){
   const p=h.proj,t=today();let all=0,ahead=0;
-  for(const k in h.log)if(k>=p.start&&k<=p.end)all+=h.log[k].count;
+  for(const k in h.log)if(k>=p.start&&k<=p.end)all+=pVal(h,h.log[k]);
   for(const k in p.sched)if(k>=t)ahead+=p.sched[k];
   const left=Math.max(0,num1(p.total-all)),debt=num1(p.total-doneBefore(h)-ahead);
   return{all:num1(all),left,debt,over:t>p.end&&left>0,behind:t<=p.end&&debt>EPS};
 }
-/* the days still open for the remaining amount: not off, and the spare days only if nothing else is left */
+/* the days still open for the remaining amount: not a rest day, and the spare days only if nothing else is left */
 function projCands(h,except){
   const p=h.proj,t=today(),from=t>p.start?t:p.start;
-  const all=projDays(p).filter(k=>k>=from&&k!==except&&!p.off.includes(k)),free=all.filter(k=>!p.spare.includes(k));
+  const all=projDays(p).filter(k=>k>=from&&k!==except&&!restDay(p,k)),free=all.filter(k=>!p.spare.includes(k));
   return free.length?free:all;
 }
 function rebalance(id,except=''){
@@ -1112,14 +1116,34 @@ function rebalance(id,except=''){
   for(const k of cands)delete p.sched[k];
   Object.assign(p.sched,dist(target,cands));p.asked=today();
 }
-function extendProj(id){
-  const h=habits[id],p=h.proj,per=Math.max(1,p.per);
-  for(let i=0;i<400;i++){
-    p.end=add(p.end,1);h.end=p.end;
-    const n=projCands(h,'').length,left=Math.max(0,p.total-doneBefore(h));
-    if(n&&Math.ceil(left/n)<=per)break;
-  }
-  rebalance(id,'');
+/* push only what is owed onto the next days (up to `limit`), without touching the rest of the plan */
+function carryOver(id,limit){
+  const h=habits[id],p=h.proj,t=today(),from=t>p.start?t:p.start;let fut=0;
+  for(const k in p.sched)if(k>=from)fut+=p.sched[k];
+  const carry=num1(p.total-doneBefore(h)-fut);p.asked=today();if(carry<=EPS)return;
+  const cands=projCands(h,'').filter(k=>k<=limit);if(!cands.length)return;
+  const more=dist(carry,cands);for(const k in more)p.sched[k]=num1((p.sched[k]||0)+more[k]);p.moved=(p.moved||0)+1;
+}
+function endForPer(h,per,from){
+  const p=h.proj,left=Math.max(0,num1(p.total-doneBefore(h))),n=Math.max(1,Math.ceil(left/per-1e-9));let k=from,c=0;
+  for(let i=0;i<6000;i++,k=add(k,1))if(!restDay(p,k)){c++;if(c>=n)return k}
+  return k;
+}
+const workCount=(h,to)=>{const p=h.proj,from=today()>p.start?today():p.start;let n=0;for(let k=from;k<=to&&n<6000;k=add(k,1))if(!restDay(p,k))n++;return n};
+/* a new end date, or a new amount per day (which finds the end date) */
+function replan(id,o){
+  const h=habits[id],p=h.proj,from=today()>p.start?today():p.start;let end=p.end;
+  if(o.end)end=o.end<from?from:o.end;else if(o.per>0)end=endForPer(h,o.per,from);
+  if(end<p.end)for(const k in p.sched)if(k>end)delete p.sched[k];
+  p.spare=p.spare.filter(k=>k<=end);p.end=end;h.end=end;rebalance(id,'');
+}
+function extendProj(id){const p=habits[id].proj;p.ext=(p.ext||0)+1;replan(id,{per:Math.max(p.per,.01)})}
+/* skip a whole week: either everything moves later, or the end date stays and the other weeks get heavier */
+function pauseDo(id,next,keepEnd){
+  const h=habits[id],p=h.proj,a=add(weekStart(today()),next?7:0),rate=Math.max(.01,(p.total-doneBefore(h))/Math.max(1,workCount(h,p.end)));
+  for(let i=0;i<7;i++){const k=add(a,i);if(k<today())continue;delete p.sched[k];if(!p.off.includes(k))p.off.push(k)}
+  p.moved=(p.moved||0)+1;
+  if(keepEnd)rebalance(id,'');else replan(id,{per:rate})
 }
 function editDay(id,k,v){
   const h=habits[id],p=h.proj;remember('اتعدلت الخطة');
@@ -1127,44 +1151,79 @@ function editDay(id,k,v){
   rebalance(id,k);save(id);render();
 }
 function lessonsFor(h,k){
-  const p=h.proj;if(!p||!p.items.length||!(p.sched[k]>0))return'';
+  const p=h.proj;if(!p||!(p.sched[k]>0))return'';
   let start=0;
-  if(k<today()){for(const j in p.sched)if(j<k)start+=p.sched[j]}
+  if(k<today()||!p.follow){for(const j in p.sched)if(j<k)start+=p.sched[j]}
   else{start=doneBefore(h);for(const j in p.sched)if(j>=today()&&j<k)start+=p.sched[j]}
-  const a=Math.floor(start+1e-6);return p.items.slice(a,a+Math.round(p.sched[k])).join('، ');
+  const a=Math.floor(start+1e-6),n=p.sched[k];
+  if(p.items.length)return p.items.slice(a,a+Math.max(1,Math.round(n))).join('، ');
+  if(h.type==='min')return'';
+  const from=a+1,to=Math.floor(start+n+1e-6);
+  return to>from?'من '+from+' إلى '+to:'رقم '+from;
+}
+function carryUI(id,h){
+  const p=h.proj,sel=el('select',{},...[['w1','الأسبوع ده'],['w2','أسبوعين'],['w3','3 أسابيع'],['w4','4 أسابيع'],['end','لحد النهاية']].map(([v,l])=>el('option',{value:v,textContent:l})));
+  const n=el('input',{type:'number',min:1,className:'dayAmt',placeholder:'أو أيام'});n.setAttribute('aria-label','عدد الأيام');
+  return el('div',{className:'row'},sel,n,btn('رحّل الباقي',act(id,'اتوزّع الباقي',()=>{
+    let lim;if(n.value){const c=projCands(h,'');lim=c[Math.min(c.length,Math.max(1,Math.round(Number(n.value))))-1]||p.end}
+    else lim=sel.value==='end'?p.end:add(weekStart(today()),7*Number(sel.value.slice(1))-1);
+    carryOver(id,lim)}),'primary'));
 }
 function projLateCard(id,h,x){
-  const p=h.proj,n=projCands(h,'').length,left=fq(x.left)+' '+h.unit;
+  const p=h.proj,unit=' '+h.unit;
   return el('div',{className:'card stack alert'},el('strong',{textContent:(x.over?'المدة خلصت: ':'متأخر في ')+'"'+h.name+'"'}),
-    el('div',{textContent:x.over?'فاضل '+left+'. تحب أمد المدة؟':'فاضل '+left+' على '+n+' يوم. تحب أعيد توزيع الباقي على الأيام الفاضلة؟'}),
-    el('div',{className:'row'},...(!x.over&&n?[btn('وزّع',act(id,'اتوزّع الباقي',()=>rebalance(id,'')),'primary grow')]:[]),
-      ...(p.kind==='exam'?[]:[btn('مد المدة',act(id,'اتمدت المدة',()=>extendProj(id)),'grow')]),btn('سيبه',act(id,'اتساب زي ما هو',()=>p.asked=today()),'grow')));
+    el('div',{textContent:x.over?'فاضل '+fq(x.left)+unit+'. تحب أمد المدة؟':'فاضل '+fq(x.debt)+unit+' زيادة عن الخطة. ترحّله على كام يوم؟'}),
+    ...(x.over?[]:[carryUI(id,h)]),
+    el('div',{className:'row'},...(p.kind==='exam'?[]:[btn('مد المدة للكمية العادية',act(id,'اتمدت المدة',()=>extendProj(id)),'grow')]),btn('سيبه',act(id,'اتساب زي ما هو',()=>p.asked=today()),'grow')));
 }
 function projBlock(id,h){
-  const p=h.proj,x=projState(h),rows=[],t=today();
-  for(const k of projDays(p)){
-    const v=p.sched[k]||0,label=short(k)+' '+date(k).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'short'}),names=lessonsFor(h,k);
-    let tail;
-    if(k<t)tail=el('span',{className:'mute',textContent:v?fq(entry(h,k).count)+' من '+fq(v):'راحة'});
+  const p=h.proj,x=projState(h),t=today(),ws=weekStart(t),we=add(ws,6),min=h.type==='min';
+  let wPlan=0,wDone=0,top=0;
+  for(const k in p.sched){if(k>=ws&&k<=we)wPlan+=p.sched[k];if(k>=t&&p.sched[k]>top)top=p.sched[k]}
+  for(const k in h.log)if(k>=ws&&k<=we&&k>=p.start&&k<=p.end)wDone+=pVal(h,h.log[k]);
+  const dayRow=k=>{
+    const v=p.sched[k]||0,label=short(k)+' '+date(k).toLocaleDateString('ar-EG-u-nu-latn',{weekday:'short'}),names=lessonsFor(h,k);let tail;
+    if(k<t)tail=el('span',{className:'mute',textContent:v?fq(pVal(h,entry(h,k)))+' من '+fq(v):'راحة'});
     else{const input=el('input',{type:'text',inputMode:'decimal',className:'dayAmt',value:String(v)});input.setAttribute('aria-label','كمية '+label);
       input.onchange=()=>{const raw=input.value.trim(),a=amount(raw);if(raw!=='0'&&!a){input.value=String(v);return}editDay(id,k,a)};tail=input}
-    rows.push(el('div',{className:'planrow'},el('div',{className:'row'},el('span',{className:'grow',textContent:label+(p.spare.includes(k)?' · احتياطي':'')}),tail),...(names?[el('div',{className:'mute',textContent:'📖 '+names})]:[])));
+    return el('div',{className:'planrow'},el('div',{className:'row'},el('span',{className:'grow',textContent:label+(p.spare.includes(k)?' · احتياطي':'')}),tail),...(names?[el('div',{className:'mute',textContent:'📖 '+names})]:[]));
+  };
+  const byWeek=new Map();for(const k of projDays(p)){const w=weekStart(k);if(!byWeek.has(w))byWeek.set(w,[]);byWeek.get(w).push(k)}
+  const weekRows=[];
+  for(const [w,list] of byWeek){
+    const sum=list.reduce((a,k)=>a+(p.sched[k]||0),0),title='أسبوع '+short(list[0])+' – '+short(list[list.length-1])+' · '+fq(num1(sum))+' '+h.unit;
+    if(w<add(ws,-14)||w>add(ws,28))continue;
+    weekRows.push(fold('plan'+id+w,title,...list.map(dayRow)));
   }
+  const per=el('input',{type:'text',inputMode:'decimal',className:'dayAmt',value:String(p.per)}),end=el('input',{type:'date',value:p.end});
+  const left=Math.max(0,num1(p.total-doneBefore(h)));let last='';
+  per.oninput=()=>{last='per';const v=amount(per.value);if(v>0)end.value=endForPer(h,v,t>p.start?t:p.start)};
+  end.oninput=()=>{last='end';if(isDay(end.value)&&end.value>=t){const n=workCount(h,end.value);per.value=n?String(Math.ceil(left/n*100)/100):''}};
+  per.setAttribute('aria-label','كمية اليوم');end.setAttribute('aria-label','تاريخ النهاية');
+  const apply=btn('طبّق',act(id,'اتعدلت الخطة',()=>{if(last==='per'){const v=amount(per.value);if(v>0)replan(id,{per:v})}else if(last==='end'&&isDay(end.value))replan(id,{end:end.value})}),'primary');
+  const ps=el('select',{},el('option',{value:'0',textContent:'الأسبوع ده'}),el('option',{value:'1',textContent:'الأسبوع الجاي'}));
   return el('div',{className:'stack quests'},el('strong',{textContent:'📘 '+(p.kind==='exam'?'خطة الامتحان':'خطة المشروع')}),
     el('div',{textContent:(p.kind==='exam'?'الامتحان '+short(p.exam)+' · ':'')+short(p.start)+' – '+short(p.end)}),
     el('div',{textContent:'المنجز '+fq(x.all)+' من '+fq(p.total)+' '+h.unit+' · '+Math.min(100,Math.floor(x.all/p.total*100))+'%'}),
-    fold('plan'+id,'خطة الأيام ('+rows.length+')',...rows),
-    el('div',{className:'row'},btn('وزّع الباقي',act(id,'اتوزّع الباقي',()=>rebalance(id,''))),...(p.kind==='exam'?[]:[btn('مد المدة',act(id,'اتمدت المدة',()=>extendProj(id)))])),
+    el('div',{textContent:'الأسبوع ده: '+fq(num1(wDone))+' من '+fq(num1(wPlan))+' · أعلى كمية في اليوم '+fq(top)+(x.behind?' · متأخر '+fq(x.debt):'')}),
+    ...weekRows,
+    fold('edit'+id,'عدّل الخطة',el('div',{className:'row'},el('label',{className:'grow'},el('span',{textContent:'كمية اليوم'}),per),el('label',{className:'grow'},el('span',{textContent:'تاريخ النهاية'}),end)),apply,
+      ...(p.kind==='exam'?[]:[btn('مد لحد ما يرجع للكمية العادية ('+fq(p.per)+')',act(id,'اتمدت المدة',()=>extendProj(id)))])),
+    fold('carry'+id,'وزّع الباقي',carryUI(id,h),btn('وزّع بالتساوي على كل الأيام',act(id,'اتوزّع الباقي',()=>rebalance(id,'')))),
+    fold('pause'+id,'أجّل أسبوع',ps,el('div',{className:'row'},...(p.kind==='exam'?[]:[btn('حرّك الخطة (النهاية تتأخر)',act(id,'اتأجل الأسبوع',()=>pauseDo(id,ps.value==='1',false)),'grow')]),btn('خلّي النهاية زي ما هي',act(id,'اتأجل الأسبوع',()=>pauseDo(id,ps.value==='1',true)),'grow'))),
+    btn('الترتيب: '+(p.follow?'شغال (الخطة تمشي مع تقدمك)':'مقفول (الخطة على التواريخ)'),act(id,'اتغير الترتيب',()=>{p.follow=!p.follow})),
     el('div',{className:'mute',textContent:'غيّر كمية أي يوم (0 = راحة) والباقي بيتوزع على الأيام الجاية.'}));
 }
 /* the sheet to start one */
 let pRest=new Set();
 const projClose=()=>{$('projSheet').hidden=true};
 function projDraft(){
-  const kind=$('pKind').value,p={kind,start:$('pStart').value,end:'',exam:'',total:0,items:[],spare:[],off:[],sched:{},per:0,asked:''};
+  const kind=$('pKind').value,p={kind,start:$('pStart').value,end:'',exam:'',total:0,items:[],spare:[],off:[],rest:[...pRest],follow:$('pFollow').checked,sched:{},per:0,asked:'',min:kind==='work'&&$('pMin').checked};
   if(kind==='exam'){p.exam=$('pExam').value;p.end=isDay(p.exam)?add(p.exam,-1):'';
     p.items=$('pItems').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,200);p.total=p.items.length||Math.round(amount($('pTotal').value))}
-  else{p.end=$('pEnd').value;p.total=amount($('pTotal').value)}
+  else{p.total=amount($('pTotal').value);const per=amount($('pPer').value),sp=Math.max(0,Math.round(Number($('pSpare').value)||0));
+    if(per>0&&p.total>0&&isDay(p.start)&&pRest.size<7){let k=p.start,c=0;const n=Math.ceil(p.total/per-1e-9);for(let i=0;i<6000;i++,k=add(k,1))if(!pRest.has(date(k).getDay())){c++;if(c>=n)break}p.end=add(k,sp);p.perGiven=per}
+    else p.end=$('pEnd').value}
   return p;
 }
 function projPlan(p){
@@ -1172,30 +1231,31 @@ function projPlan(p){
   if(p.kind==='exam'&&!isDay(p.exam))return'اكتب تاريخ الامتحان.';
   if(!isDay(p.end))return'اكتب تاريخ النهاية.';
   if(p.end<p.start)return p.kind==='exam'?'الامتحان لازم يبقى بعد يوم البداية.':'النهاية قبل البداية.';
-  if(gap(p.start,p.end)>400)return'المدة أطول من 400 يوم.';
+  if(gap(p.start,p.end)>5000)return'المدة طويلة قوي.';
+  if(pRest.size>=7)return'كل الأيام راحة.';
   if(!(p.total>0))return p.kind==='exam'?'اكتب عدد الدروس أو الدروس نفسها.':'اكتب الكمية.';
   const all=projDays(p),spareN=Math.max(0,Math.min(all.length-1,Math.round(Number($('pSpare').value)||0)));
   p.spare=all.slice(all.length-spareN);p.off=all.filter(k=>pRest.has(date(k).getDay()));
   const use=all.filter(k=>!p.off.includes(k)&&!p.spare.includes(k));
   if(!use.length)return'مفيش أيام شغل في المدة دي. قلل أيام الراحة أو الاحتياطي.';
-  p.sched=dist(p.total,use);p.per=Math.ceil(p.total/use.length);p.use=use.length;return'';
+  p.sched=dist(p.total,use);p.per=p.perGiven||Math.ceil(p.total/use.length*100)/100;p.use=use.length;return'';
 }
 function projUI(){
   const exam=$('pKind').value==='exam';
-  $('pEndRow').hidden=$('pUnitRow').hidden=exam;$('pExamRow').hidden=$('pItemsRow').hidden=!exam;
+  $('pEndRow').hidden=$('pPerRow').hidden=$('pMinRow').hidden=exam;$('pUnitRow').hidden=exam||$('pMin').checked;$('pExamRow').hidden=$('pItemsRow').hidden=!exam;
   $('pTotalLabel').textContent=exam?'عدد الدروس (لو ما كتبتهاش تحت)':'الكمية';
   $('pRest').replaceChildren(...DAYS.map(([n,l])=>{const b=btn(l,()=>{pRest.has(n)?pRest.delete(n):pRest.add(n);projUI()});b.setAttribute('aria-pressed',pRest.has(n));return b}));
   const p=projDraft(),e=projPlan(p),unit=exam?'درس':$('pUnit').value.trim()||'صفحة';
-  $('pPreview').textContent=e?'':p.use+' يوم شغل · حوالي '+fq(p.per)+' '+unit+' في اليوم'+(p.spare.length?' · وآخر '+p.spare.length+' احتياطي':'');
+  $('pPreview').textContent=e?e:p.use+' يوم شغل · حوالي '+fq(p.per)+' '+(p.min?'دقيقة':unit)+' في اليوم'+(p.spare.length?' · وآخر '+p.spare.length+' احتياطي':'')+' · هتخلص '+greg(p.end);
 }
 function projOpen(){
   const c=$('pCat');c.replaceChildren(el('option',{value:'',textContent:'بدون قسم'}),...cats().map(x=>el('option',{value:x.id,textContent:x.name})));
   c.value=catFilter!=='all'&&cats().some(x=>x.id===catFilter)?catFilter:tab==='vSections'&&cats().some(x=>x.id===(openSub||openCat))?(openSub||openCat):'';
   Object.assign($('pName'),{value:''});$('pKind').value='work';$('pTotal').value='';$('pUnit').value='صفحة';$('pExam').value='';$('pItems').value='';
-  $('pStart').value=today();$('pEnd').value=add(today(),6);$('pSpare').value='0';pRest=new Set();$('pErr').hidden=true;
+  $('pStart').value=today();$('pEnd').value=add(today(),6);$('pSpare').value='0';$('pPer').value='';$('pMin').checked=false;$('pFollow').checked=true;pRest=new Set();$('pErr').hidden=true;
   projUI();$('projSheet').hidden=false;$('pName').focus();
 }
-$('pKind').onchange=()=>{$('pSpare').value=$('pKind').value==='exam'?'2':'0';projUI()};
+$('pKind').onchange=()=>{const ex=$('pKind').value==='exam';$('pSpare').value=ex?'2':'0';$('pFollow').checked=!ex;projUI()};
 $('projForm').oninput=ev=>{if(ev.target.id!=='pKind')projUI()};
 $('pCancel').onclick=projClose;
 $('projSheet').onclick=ev=>{if(ev.target===$('projSheet'))projClose()};
@@ -1204,7 +1264,7 @@ $('projForm').onsubmit=ev=>{
   const name=$('pName').value.trim(),p=projDraft(),e=name?projPlan(p):'اكتب اسم المشروع.';
   if(e){$('pErr').textContent=e;$('pErr').hidden=false;return}
   const id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  habits[id]=clean({name,type:'count',goal:1,unit:p.kind==='exam'?'درس':$('pUnit').value.trim()||'صفحة',freq:0,days:[0,1,2,3,4,5,6],cat:$('pCat').value,color:0,created:p.start,order:Date.now(),end:p.end,icon:'📘',proj:p,log:{}},id);
+  habits[id]=clean({name,type:p.min?'min':'count',goal:1,unit:p.kind==='exam'?'درس':p.min?'دقيقة':$('pUnit').value.trim()||'صفحة',freq:0,days:[0,1,2,3,4,5,6],cat:$('pCat').value,color:0,created:p.start,order:Date.now(),end:p.end,icon:'📘',proj:p,log:{}},id);
   save(id);projClose();tab='vToday';sel=p.start>today()?p.start:today();openCards.add(id);render();
 };
 $('addProj').onclick=()=>{fabMenu(false);projOpen()};
@@ -1268,7 +1328,6 @@ function card(id,h){
   if(!scheduled(h,k))bits.push(h.proj?(k>=h.proj.start&&k<=h.proj.end?'يوم راحة أو احتياطي':'خارج المدة'):'مش من أيامه');
   const info=el('button',{type:'button',className:'info grow',onclick:()=>{open?openCards.delete(id):openCards.add(id);render()}},el('strong',{textContent:(h.bad?'🚫 ':'')+label(h)}),el('span',{className:'mute',textContent:bits.join(' · ')}));
   const lessons=lessonsFor(h,k);if(lessons)info.append(el('span',{className:'questline',textContent:'📖 '+lessons}));
-  const quest=questLine(h);if(quest)info.append(el('span',{className:'questline',textContent:quest}));
   info.setAttribute('aria-expanded',open);
   const percent=dayPct(h,k);
   const top=el('div',{className:'line1'},check,info,el('span',{className:'pct',textContent:percent+'%'}));
@@ -1320,7 +1379,6 @@ function card(id,h){
   if(h.time&&!(h.end&&h.end<today()))body.append(el('div',{},calLink(h)));
   const hint=suggestion(id,h);if(hint)body.append(hint);
   if(h.proj)body.append(projBlock(id,h));
-  if(!h.bad)body.append(questBlock(id,h));
   const changes=historyLines(h);if(changes.length)body.append(fold('hist'+id,'الورد اتغير إزاي',...changes));
   body.append(actions());
   c.append(body);return c;
@@ -1479,12 +1537,12 @@ document.addEventListener('click',ev=>{if(!$('fabMenu').hidden&&!ev.target.close
 const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" لحاجة مرة واحدة، و"مشروع" لواجب أو امتحان بيتقسم على الأيام.'],
   ['✅ اليوم','علّم على الدايرة أو سجل العدد والدقايق. اضغط على الورد تشوف تفاصيله.'],
   ['✋ ضغطة مطولة','على ورد: تغير حجمه أو تنسخه أو تمسحه أو تنقله. على قسم: تعدله أو تمسحه.'],
-  ['🎯 التحدي','افتح الورد واضغط "ابدأ تحدي": هتخلص إيه وفي قد إيه. لو اتأخرت هسألك قبل ما أوزع الباقي.'],
   ['✏️ تزود أو تقلل','من "تعديل". القديم بيفضل زي ما هو.'],
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 13',['تقرير PDF تفصيلي للطباعة: ملخص، جدول يوم بيوم لكل قسم (✓ في وقتها، ◐ قضاء، ✗ ما اتعملش)، المشاريع والمهام، وصفحة للمراجعة بخط إيدك.']],
+const NEWS=[['النسخة 14',['المشروع: قسّم على أيام أو أسابيع، أو قول الكمية في اليوم وأنا أحسب النهاية.','ترحيل الباقي على الأسبوع ده أو كام أسبوع أو كام يوم، ومد المدة للكمية العادية.','الترتيب (اختياري): الخطة تمشي مع تقدمك، مثلاً صفحة 6 بعد 5. وأجّل أسبوع بخيارين.','المشروع بالدقايق، ومدة مفتوحة من غير حد.','التحدي اتشال من الشاشة (بياناتك القديمة محفوظة).']],
+  ['النسخة 13',['تقرير PDF تفصيلي للطباعة: ملخص، جدول يوم بيوم لكل قسم (✓ في وقتها، ◐ قضاء، ✗ ما اتعملش)، المشاريع والمهام، وصفحة للمراجعة بخط إيدك.']],
   ['النسخة 12',['زرار + ← مشروع: واجب بكمية ومدة، أو امتحان بدروسه، والتطبيق يقسمها على الأيام.','أيام راحة وأيام احتياطي، وتعديل كمية أي يوم.','لو اتأخرت بيسألك: وزّع، أو مد المدة، أو سيبه.','عد تنازلي للامتحان واسم درس النهارده.']],
   ['النسخة 11',['سؤال "في وقته ولا قضاء" بيظهر كمان لما توصل للهدف بالعدد أو الدقايق في يوم فات.','تقدر تعلّم على أوراد الأيام الجاية (بكرة أو الأسبوع اللي بعده).']],
   ['النسخة 10',['زرار مشاركة ونسخ الرابط (من الإعدادات).','لو علّمت على ورد عدّى وقته: في وقته ولا قضاء؟ والقضاء أصفر فاتح.','الورد بالعدد ممكن تسجل دقايقه كمان، والعكس، بهدف أو من غير.','المقدار ممكن يبقى ¼ أو ⅓ أو ½ أو ¾.','إحصائيات القسم لوحده من الملخص.']],
@@ -1789,7 +1847,8 @@ function render(){
   if(tab==='vToday')renderToday();
   if(tab==='vFollow'){
     stampQuests();
-    $('followSeg').replaceChildren(seg([['week','أسبوع'],['month','شهر'],['quests','التحديات']],follow,v=>{follow=v;render()}),...(follow==='quests'?[]:[el('div',{className:'chips'},...chips())]));
+    if(follow==='quests')follow='week';
+    $('followSeg').replaceChildren(seg([['week','أسبوع'],['month','شهر']],follow,v=>{follow=v;render()}),...(follow==='quests'?[]:[el('div',{className:'chips'},...chips())]));
     $('vQuests').hidden=follow!=='quests';$('vWeek').hidden=follow!=='week';$('vMonth').hidden=follow!=='month';({week:renderWeek,month:renderMonth,quests:renderQuests})[follow]();
   }
   if(tab==='vStore')renderStore();
@@ -1916,7 +1975,7 @@ function renderPickBar(){
         btn('أيوه امسح',()=>{remember('اتمسح');for(const i of picks()){delete habits[i];if(editing===i)resetForm()}save();endPick()},'danger'),btn('لأ',()=>{askDelete=false;render()}))
       :el('div',{className:'row'},copy,del,el('span',{className:'grow'}),up,down),
     size,
-    el('div',{className:'pickrow2'},repeat,cats().length?section:null),questTools()].filter(Boolean));
+    el('div',{className:'pickrow2'},repeat,cats().length?section:null)].filter(Boolean));
 }
 
 /* ---- timer (work and rest) and a separate stopwatch ---- */
