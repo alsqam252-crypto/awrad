@@ -388,7 +388,7 @@ function byAmount(h,k){
 const KINDS={min:'وقت',count:'عدد',both:'الاتنين'};
 const kindOf=(h,k)=>at(h,k).type!=='both'?'':metMin(h,k)?(metCount(h,k)?'both':'min'):metCount(h,k)?'count':'';
 const isDone=(h,k)=>entry(h,k).done||byAmount(h,k);
-const scheduled=(h,k)=>{if(h.proj)return k>=h.proj.start&&k<=h.proj.end&&(h.proj.sched[k]||0)>0;const c=at(h,k);return !(h.end&&k>h.end)&&(c.freq!==0||c.days.includes(date(k).getDay()))};
+const scheduled=(h,k)=>{if(h.proj)return(h.proj.sched[k]||0)>0;const c=at(h,k);return !(h.end&&k>h.end)&&(c.freq!==0||c.days.includes(date(k).getDay()))};
 const started=h=>Object.keys(h.log).reduce((a,b)=>b<a?b:a,h.created);
 const counts=(h,k)=>at(h,k).freq>=0&&k>=started(h)&&k<=today()&&scheduled(h,k);
 const weekDone=(h,ws)=>[0,1,2,3,4,5,6].filter(n=>isDone(h,add(ws,n))).length;
@@ -732,7 +732,7 @@ function clean(h,id){
   const dates=a=>(Array.isArray(a)?a:[]).filter(isDay);
   const proj=(()=>{const p=h.proj;if(!p||!isDay(p.start)||!isDay(p.end))return null;const sched={};
     for(const k in p.sched||{})if(isDay(k)&&num(p.sched[k])>0)sched[k]=num(p.sched[k]);
-    return{rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
+    return{rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done)})).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
   return{proj,aux:{on:!!(h.aux&&h.aux.on),goal:num(h.aux&&h.aux.goal),per:h.aux&&h.aux.per==='week'?'week':'day'},quests,hist,noAsk:!!h.noAsk,nudge:isDay(h.nudge)?h.nudge:'',bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
     time:/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)?h.time:'',remind:!!h.remind,days:days.length?days:[0,1,2,3,4,5,6],created:isDay(h.created)?h.created:today(),order:num(h.order),
     timer:h.timer&&isDay(h.timer.day)?{start:num(h.timer.start),day:h.timer.day}:null,log};
@@ -775,7 +775,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='15';
+const VERSION='16';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -868,7 +868,7 @@ const inFilter=i=>{const h=habits[i],known=cats().some(c=>c.id===h.cat);return(c
 const openSubs=new Set();
 /* a section's own wirds first, then each of its sub-sections behind a header that opens and closes */
 function listGroups(out,pick){
-  const inRange=i=>{const p=habits[i].proj;return !p||(sel>=p.start&&sel<=p.end)};
+  const inRange=i=>{const p=habits[i].proj;return !p||(sel>=p.start&&sel<=p.end)||p.sched[sel]>0||!!habits[i].log[sel]};
   const all=vgroups().map(g=>({...g,list:g.ids.filter(i=>inRange(i)&&pick(i))}));
   for(const g of all){
     if(!g.parent){
@@ -1149,6 +1149,26 @@ function pauseDo(id,from,to,keepEnd){
   p.moved=(p.moved||0)+1;
   if(keepEnd)rebalance(id,'');else replan(id,{per:rate});
 }
+function newCycle(id,total,start,end,per,itemsText){
+  const h=habits[id],p=h.proj,x=projState(h),rest=new Set(p.rest);
+  if(!(total>0)||!isDay(start))return'اكتب الكمية وتاريخ البداية.';
+  if(per>0){let k=start,c=0;const n=Math.ceil(total/per-1e-9);for(let i=0;i<6000&&rest.size<7;i++,k=add(k,1))if(!rest.has(date(k).getDay())){c++;if(c>=n)break}end=k}
+  else if(!isDay(end)||end<start)return'اكتب تاريخ النهاية أو الكمية في اليوم.';
+  const all=[];for(let k=start;k<=end&&all.length<6000;k=add(k,1))all.push(k);
+  const use=all.filter(k=>!rest.has(date(k).getDay()));if(!use.length)return'مفيش أيام شغل في المدة دي.';
+  const items=[],sizes=[];itemsText.split('\n').map(v=>v.trim()).filter(Boolean).slice(0,200).forEach(l=>{const m=l.split('='),sz=m.length>1?amount(m[m.length-1]):0;items.push((m.length>1?m.slice(0,-1).join('='):l).trim()||l);sizes.push(sz>0?sz:1)});
+  remember('بدأت دورة جديدة');
+  p.cycles=[...(p.cycles||[]),{start:p.start,end:p.end<start?p.end:add(start,-1),total:p.total,done:x.all}];
+  for(const k of all)delete p.sched[k];
+  Object.assign(p,{start,end,total,items,sizes,spare:[],off:all.filter(k=>rest.has(date(k).getDay())),per:per>0?per:Math.ceil(total/use.length*100)/100,asked:'',moved:0,ext:0,exam:''});
+  Object.assign(p.sched,dist(total,use));h.end=end;h.created=start;save(id);render();return'';
+}
+function cycleUI(id,h){
+  const p=h.proj,inp=(ph,ty)=>el('input',{type:ty||'text',placeholder:ph,inputMode:ty?undefined:'decimal'}),total=inp('الكمية الكلية'),start=inp('','date'),end=inp('','date'),per=inp('أو: الكمية في اليوم'),items=el('textarea',{rows:3,placeholder:'أجزاء بأسماء (اختياري)، كل جزء في سطر'}),err=el('div',{className:'mute'});
+  start.value=add(p.end,1)>today()?add(p.end,1):today();end.value=add(start.value,6);
+  const go=btn('ابدأ الدورة',()=>{const e=newCycle(id,amount(total.value),start.value,end.value,amount(per.value),items.value);if(e)err.textContent=e},'primary');
+  return[el('div',{className:'mute',textContent:'بتبدأ نفس المشروع من الأول بنفس الاسم والقسم والوحدة والراحة، والدورة القديمة بتتحفظ.'}),total,el('label',{},el('span',{textContent:'من يوم'}),start),el('label',{},el('span',{textContent:'لحد يوم'}),end),per,items,go,err];
+}
 function toggleSpare(id,k){
   const h=habits[id],p=h.proj;remember('اتغيّر الاحتياطي');
   if(p.spare.includes(k))p.spare=p.spare.filter(x=>x!==k);else{p.spare.push(k);delete p.sched[k]}
@@ -1162,7 +1182,7 @@ function editDay(id,k,v){
 function lessonsFor(h,k){
   const p=h.proj;if(!p||!(p.sched[k]>0))return'';
   let start=0;
-  if(k<today()||!p.follow){for(const j in p.sched)if(j<k)start+=p.sched[j]}
+  if(k<today()||!p.follow){for(const j in p.sched)if(j>=p.start&&j<k)start+=p.sched[j]}
   else{start=doneBefore(h);for(const j in p.sched)if(j>=today()&&j<k)start+=p.sched[j]}
   const n=p.sched[k],end=start+n;let names='',plain=true;
   if(p.items.length){let acc=0;const out=[];p.items.forEach((name,i)=>{const sz=p.sizes[i]>0?p.sizes[i]:1,lo=acc,hi=acc+sz;acc=hi;if(sz!==1)plain=false;if(hi>start+1e-6&&lo<end-1e-6)out.push(name)});names=out.join('، ')}
@@ -1221,6 +1241,8 @@ function projBlock(id,h){
     fold('carry'+id,'رحّل المتأخر',carryUI(id,h),btn('وزّع بالتساوي على كل الأيام',act(id,'اتوزّع الباقي',()=>rebalance(id,'')))),
     fold('pause'+id,'أوقف فترة',el('div',{className:'row'},el('label',{className:'grow'},el('span',{textContent:'من'}),pf),el('label',{className:'grow'},el('span',{textContent:'لحد'}),pt)),
       el('div',{className:'row'},btn('النهاية تتأخر',act(id,'اتوقفت الفترة',()=>{if(isDay(pf.value)&&isDay(pt.value)&&pt.value>=pf.value)pauseDo(id,pf.value,pt.value,false)}),'grow'),btn('النهاية زي ما هي',act(id,'اتوقفت الفترة',()=>{if(isDay(pf.value)&&isDay(pt.value)&&pt.value>=pf.value)pauseDo(id,pf.value,pt.value,true)}),'grow'))),
+    fold('cycle'+id,'ابدأ دورة جديدة',...cycleUI(id,h)),
+    ...((p.cycles||[]).length?[fold('cycles'+id,'الدورات السابقة ('+p.cycles.length+')',...p.cycles.map(c=>el('div',{className:'planrow',textContent:short(c.start)+' – '+short(c.end)+' · '+fq(c.done)+' من '+fq(c.total)+' '+h.unit+' ('+(c.total?Math.min(100,Math.floor(c.done/c.total*100)):0)+'%)'})))]:[]),
     btn('الترتيب: '+(p.follow?'شغال (الخطة تمشي مع تقدمك)':'مقفول (الخطة على التواريخ)'),act(id,'اتغير الترتيب',()=>{p.follow=!p.follow})),
     el('div',{className:'mute',textContent:'غيّر كمية أي يوم (0 = راحة) والباقي بيتوزع على الأيام الجاية.'}));
 }
@@ -1550,7 +1572,8 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 15',['سؤال القضاء بيسألك قضيته امتى.','المشروع شكل واحد: كمية، وحدة أو دقايق، موعد ثابت اختياري، وأيام احتياطي تختارها بنفسك.','أجزاء بأسماء وأحجام: "جزء 3 = 20" والكارت يكتب من صفحة كذا لكذا.','أوقف فترة من يوم لحد يوم، والتنقل لأيام المستقبل من غير حد.']],
+const NEWS=[['النسخة 16',['إحصائيات المراجعة: مراجعة الأسبوع، الاتجاه في 8 أسابيع، في وقته وقضاء وفايت، الأنماط، الحمل الحقيقي، وسرعة المشاريع.','المشروع: ابدأ دورة جديدة بنفس الإعدادات، والدورات القديمة تتحفظ.']],
+  ['النسخة 15',['سؤال القضاء بيسألك قضيته امتى.','المشروع شكل واحد: كمية، وحدة أو دقايق، موعد ثابت اختياري، وأيام احتياطي تختارها بنفسك.','أجزاء بأسماء وأحجام: "جزء 3 = 20" والكارت يكتب من صفحة كذا لكذا.','أوقف فترة من يوم لحد يوم، والتنقل لأيام المستقبل من غير حد.']],
   ['النسخة 14',['المشروع: قسّم على أيام أو أسابيع، أو قول الكمية في اليوم وأنا أحسب النهاية.','ترحيل الباقي على الأسبوع ده أو كام أسبوع أو كام يوم، ومد المدة للكمية العادية.','الترتيب (اختياري): الخطة تمشي مع تقدمك، مثلاً صفحة 6 بعد 5. وأجّل أسبوع بخيارين.','المشروع بالدقايق، ومدة مفتوحة من غير حد.','التحدي اتشال من الشاشة (بياناتك القديمة محفوظة).']],
   ['النسخة 13',['تقرير PDF تفصيلي للطباعة: ملخص، جدول يوم بيوم لكل قسم (✓ في وقتها، ◐ قضاء، ✗ ما اتعملش)، المشاريع والمهام، وصفحة للمراجعة بخط إيدك.']],
   ['النسخة 12',['زرار + ← مشروع: واجب بكمية ومدة، أو امتحان بدروسه، والتطبيق يقسمها على الأيام.','أيام راحة وأيام احتياطي، وتعديل كمية أي يوم.','لو اتأخرت بيسألك: وزّع، أو مد المدة، أو سيبه.','عد تنازلي للامتحان واسم درس النهارده.']],
@@ -1649,6 +1672,52 @@ function heatmap(list){
   return card0('خريطة السنة',seg(years,heatYear,v=>{heatYear=v;render()}),el('div',{className:'scroll'},grid),el('div',{className:'mute',textContent:'كل مربع يوم، وكل ما يغمق يبقى التزامك أكتر.'}));
 }
 let sumScope='all';
+function statOf(list,a,b){
+  let ok=0,late=0;for(const i of list){const h=habits[i];for(let k=a;k<=b;k=add(k,1))if(isDone(h,k)){if(entry(h,k).late)late++;else ok++}}
+  const x=totals(list,a,b);return{ok,late,miss:Math.max(0,x.due-x.done),due:x.due,done:x.done,pct:x.pct,min:x.min};
+}
+/* the cards that help review the plan: trend, in time vs qadaa, patterns, real load, projects, the week */
+function insights(all){
+  const out=[];if(!all.length)return out;
+  const t=today(),ws=weekStart(t),d=date(t),m0=key(new Date(d.getFullYear(),d.getMonth(),1,12)),w8=add(ws,-49),a28=add(t,-27),dn=n=>(DAYS.find(x=>x[0]===n)||[0,''])[1];
+  /* this week against the last one */
+  const t1=totals(all,ws,t),bf=totals(all,add(ws,-7),add(ws,-8+days(ws,t))),gs=groups().filter(g=>g.ids.length).map(g=>({g,x:totals(g.ids,ws,t)})).filter(e=>e.x.pct!==null).sort((a,b)=>b.x.pct-a.x.pct);
+  const rv=[el('div',{textContent:'الأسبوع ده: '+pc(t1)+(t1.pct!==null&&bf.pct!==null?' · عن اللي فات '+(t1.pct>=bf.pct?'+':'−')+Math.abs(t1.pct-bf.pct):'')})];
+  if(gs.length>1){rv.push(el('div',{textContent:'أقوى قسم: '+gs[0].g.name+' ('+gs[0].x.pct+'%)'}));rv.push(el('div',{textContent:'أضعف قسم: '+gs[gs.length-1].g.name+' ('+gs[gs.length-1].x.pct+'%)'}))}
+  rv.push(el('div',{className:'mute',textContent:'اسأل نفسك: إيه اللي نجح؟ إيه اللي عطّلني؟ أعدّل إيه الأسبوع الجاي؟'}));
+  out.push(card0('مراجعة الأسبوع',...rv));
+  /* the trend over eight weeks */
+  const pts=[];for(let n=7;n>=0;n--){const a=add(ws,-7*n),b=add(a,6)<t?add(a,6):t;pts.push({l:weekInfo(a).n,v:a>t?null:totals(all,a,b).pct})}
+  if(pts.filter(p=>p.v!==null).length>=2)out.push(lineChart('الالتزام في آخر 8 أسابيع (%)',pts));
+  /* in time, qadaa, missed */
+  const rows=[['الفترة','في وقته','قضاء','ما اتعملش','الالتزام']];
+  for(const [n,a] of [['الأسبوع ده',ws],['الشهر ده',m0],['آخر 8 أسابيع',w8]]){const x=statOf(all,a,t);rows.push([n,x.ok,x.late,x.miss,pc(x)])}
+  out.push(card0('في وقته ولا قضاء ولا فاتك',table(rows),el('div',{className:'mute',textContent:'قضاء كتير معناه إن الميعاد مش مناسب، مش إنك مقصر.'})));
+  /* patterns */
+  const wd=Array.from({length:7},()=>({due:0,done:0}));
+  for(const i of all){const h=habits[i];for(let k=w8;k<=t;k=add(k,1))if(!at(h,k).freq&&counts(h,k)){const e=wd[date(k).getDay()];e.due++;if(isDone(h,k))e.done++}}
+  const rk=wd.map((e,n)=>({n,r:e.due?e.done/e.due:0,due:e.due})).filter(e=>e.due>=3).sort((a,b)=>b.r-a.r),pk=[];
+  if(rk.length>=2)pk.push(el('div',{textContent:'أحسن يوم: '+dn(rk[0].n)+' ('+Math.round(rk[0].r*100)+'%) · أصعب يوم: '+dn(rk[rk.length-1].n)+' ('+Math.round(rk[rk.length-1].r*100)+'%)'}));
+  all.filter(i=>habits[i].freq===0&&!habits[i].proj&&!habits[i].bad).map(i=>({i,x:totals([i],a28,t)})).filter(e=>e.x.due>=4&&e.x.pct<70).sort((a,b)=>a.x.pct-b.x.pct).slice(0,3)
+    .forEach(e=>pk.push(el('div',{textContent:'بيتأجل كتير: '+label(habits[e.i])+' ('+e.x.pct+'%) · غيّر وقته أو قلل كميته'})));
+  all.filter(i=>{const h=habits[i];if(h.proj||h.bad||started(h)>add(t,-14))return false;for(let k=add(t,-13);k<=t;k=add(k,1))if(isDone(h,k)||entry(h,k).min||entry(h,k).count)return false;return true}).slice(0,3)
+    .forEach(i=>pk.push(el('div',{textContent:'ما اتعملش من أسبوعين: '+label(habits[i])+' · تحذفه ولا تغيّره؟'})));
+  if(pk.length)out.push(card0('الأنماط',...pk));
+  /* real load, last 28 days */
+  let min=0,done=0,busy={k:'',n:0};
+  for(let k=a28;k<=t;k=add(k,1)){let n=0;for(const i of all){const h=habits[i];min+=entry(h,k).min;if(isDone(h,k))n++}done+=n;if(n>busy.n)busy={k,n}}
+  if(min||done)out.push(card0('الحمل الحقيقي (آخر 28 يوم)',el('div',{textContent:'متوسط الوقت في اليوم: '+dur(Math.round(min/28))}),el('div',{textContent:'متوسط الأوراد المنجزة في اليوم: '+num1(done/28)}),...(busy.n?[el('div',{textContent:'أزحم يوم: '+greg(busy.k)+' ('+busy.n+' ورد)'})]:[])));
+  /* projects */
+  const pj=all.filter(i=>habits[i].proj);
+  if(pj.length){
+    const pr=[['المشروع','المنجز','المتوقع على سرعتك','الموقف']];
+    for(const i of pj){const h=habits[i],p=h.proj,x=projState(h),el0=Math.max(1,gap(p.start,t)+1);let exp='—',st='لسه ماجاش';
+      if(p.start<=t){if(x.left<=0){exp='خلص';st='تمام'}else if(x.all>0){const fin=add(t,Math.ceil(x.left/(x.all/el0))),diff=gap(p.end,fin);exp=greg(fin);st=diff>0?'ورا بـ '+diff+' يوم':'قدام بـ '+(-diff)+' يوم'}else st='لسه ماتحركش'}
+      pr.push([h.name,fq(x.all)+' من '+fq(p.total)+' ('+Math.min(100,Math.floor(x.all/p.total*100))+'%)',exp,st+(p.moved||p.ext?' · أجّلت '+(p.moved||0)+' ومدّيت '+(p.ext||0):'')+((p.cycles||[]).length?' · دورة '+(p.cycles.length+1):'')])}
+    out.push(card0('المشاريع',table(pr)));
+  }
+  return out;
+}
 function renderSummary(){
   if(sumScope!=='all'&&!cats().some(c=>c.id===sumScope))sumScope='all';
   const all=sumScope==='all'?ids():ids().filter(i=>inCat(i,sumScope)),ws=weekStart(today()),t=totals(all,ws,today()),span0=days(ws,today()),before=totals(all,add(ws,-7),add(ws,-8+span0));
@@ -1659,6 +1728,7 @@ function renderSummary(){
   if(each.length){report.append(el('div',{textContent:'أحسن ورد: '+label(each[0].h)+' ('+each[0].t.pct+'%)'}));
     const last=each[each.length-1];if(each.length>1&&last.t.pct<100)report.append(el('div',{textContent:'محتاج اهتمام: '+label(last.h)+' ('+last.t.pct+'%)'}))}
   parts.push(report);
+  parts.push(...insights(all));
   const line=sentence(all);if(line)parts.push(el('div',{className:'card',textContent:line}));
   if(all.length)parts.push(heatmap(all));
   if(optOn('badges')&&all.length){
