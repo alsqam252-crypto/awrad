@@ -184,6 +184,7 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
   </header>
   <div class="card stack alert" id="installBar" hidden><div class="row"><strong class="grow">حط التطبيق على شاشة تليفونك</strong><button type="button" class="primary" id="installBtn">ثبّت</button><button type="button" id="installNo">مش دلوقتي</button></div><div class="mute" id="installHelp" hidden>أندرويد (Chrome): ⋮ ثم "إضافة إلى الشاشة الرئيسية". آيفون (Safari): زرار المشاركة ثم "إضافة إلى الشاشة الرئيسية".</div></div>
   <div class="card stack alert" id="helpCard" hidden><strong>أهلاً بيك في أوراد 👋</strong><div class="row"><button type="button" class="primary grow" id="helpOpen">إزاي أستخدمه؟</button><button type="button" id="helpNo">تمام</button></div></div>
+  <div class="card stack alert" id="backupCard" hidden><strong>نسخة احتياطية 💾</strong><div>بياناتك محفوظة على الجهاز ده بس. نزّل نسخة علشان لو حصل أي حاجة.</div><div class="row"><button type="button" class="primary grow" id="backupNow">نزّل نسخة</button><button type="button" id="backupLater">بعد يومين</button><button type="button" id="backupNever">متفكرنيش</button></div></div>
   <div class="card stack alert" id="newsCard" hidden><strong>اتحدّث أوراد 🎉</strong><div class="row"><button type="button" class="primary grow" id="newsOpen">شوف الجديد</button><button type="button" id="newsNo">تمام</button></div></div>
   <div class="stack" id="alerts" role="alert"></div>
   <nav class="tabs" id="tabs" aria-label="الأقسام الرئيسية"></nav>
@@ -712,7 +713,7 @@ setInterval(()=>{
 const isDay=v=>/^\d{4}-\d\d-\d\d$/.test(v),num=v=>Math.max(0,Number(v)||0);
 function clean(h,id){
   if(id===CATS)return{list:(h.list||[]).map((c,n)=>({id:String(c.id),name:String(c.name),color:COLORS[c.color]?Number(c.color):n%COLORS.length,parent:String(c.parent||'')}))};
-  if(id===SET)return{hijri:Math.max(-2,Math.min(2,Number(h.hijri)||0)),theme:['dark','system'].includes(h.theme)?h.theme:'light',cardStep:Math.max(-2,Math.min(4,Math.round(Number(h.cardStep!==undefined?h.cardStep:{m:2,l:4}[h.card]))||0)),fontStep:Math.max(-2,Math.min(4,Math.round(Number(h.fontStep!==undefined?h.fontStep:{s:-1,l:2}[h.font]))||0)),hideDone:!!h.hideDone,ramadan:['on','off'].includes(h.ramadan)?h.ramadan:'auto',mood:h.mood!==false,cheer:h.cheer!==false,badges:h.badges!==false,noInstall:!!h.noInstall,seenHelp:!!h.seenHelp,noLate:!!h.noLate,seenVer:String(h.seenVer||'')};
+  if(id===SET)return{hijri:Math.max(-2,Math.min(2,Number(h.hijri)||0)),theme:['dark','system'].includes(h.theme)?h.theme:'light',cardStep:Math.max(-2,Math.min(4,Math.round(Number(h.cardStep!==undefined?h.cardStep:{m:2,l:4}[h.card]))||0)),fontStep:Math.max(-2,Math.min(4,Math.round(Number(h.fontStep!==undefined?h.fontStep:{s:-1,l:2}[h.font]))||0)),hideDone:!!h.hideDone,ramadan:['on','off'].includes(h.ramadan)?h.ramadan:'auto',mood:h.mood!==false,cheer:h.cheer!==false,badges:h.badges!==false,noInstall:!!h.noInstall,seenHelp:!!h.seenHelp,noLate:!!h.noLate,seenVer:String(h.seenVer||''),lastBackup:isDay(h.lastBackup)?h.lastBackup:'',backupSnooze:isDay(h.backupSnooze)?h.backupSnooze:'',noBackupAsk:!!h.noBackupAsk};
   if(id===GOALS)return{list:(h.list||[]).filter(g=>g&&isDay(g.start)&&isDay(g.end)&&(num(g.total)>0||num(g.totalMin)>0)).map(g=>({id:String(g.id),name:String(g.name),total:num(g.total),totalMin:num(g.totalMin),unit:String(g.unit||''),start:g.start,end:g.end,dist:!!g.dist,wid:String(g.wid)}))};
   if(id===TASKS)return{list:(h.list||[]).filter(t=>t&&t.text).map(t=>({id:String(t.id),text:String(t.text),date:isDay(t.date)?t.date:'',done:isDay(t.done)?t.done:'',items:(Array.isArray(t.items)?t.items:[]).filter(x=>x&&x.t).map(x=>({t:String(x.t),done:!!x.done}))}))};
   if(id===INBOX)return{list:(h.list||[]).filter(t=>t&&t.text).map(t=>({id:String(t.id),text:String(t.text),created:isDay(t.created)?t.created:today()}))};
@@ -762,7 +763,16 @@ function boot(){
     $('status').textContent='مش قادر أقرا البيانات المحفوظة. استرجع نسخة احتياطية.'}
   go();
 }
-$('backup').onclick=()=>dl.save({filename:'awrad-backup-'+today()+'.json',data:JSON.stringify(habits)});
+$('backup').onclick=()=>{dl.save({filename:'awrad-backup-'+today()+'.json',data:JSON.stringify(habits)});setOpt('lastBackup',today())};
+function backupDue(){
+  if(!ready||tab!=='vToday'||picking||opt('noBackupAsk')||!ids().length)return false;
+  const sn=opt('backupSnooze');if(sn&&today()<sn)return false;
+  const ref=opt('lastBackup')||ids().map(i=>started(habits[i])).sort()[0];
+  return !!ref&&gap(ref,today())>=7;
+}
+$('backupNow').onclick=()=>$('backup').click();
+$('backupLater').onclick=()=>setOpt('backupSnooze',add(today(),2));
+$('backupNever').onclick=()=>setOpt('noBackupAsk',true);
 $('restore').onchange=async()=>{
   const f=$('restore').files[0];if(!f)return;
   try{pending=parse(await f.text());$('restoreAsk').hidden=false;$('restoreMsg').textContent='هيتمسح اللي على الجهاز ده ويتحط مكانه اللي في النسخة. متأكد؟'}
@@ -775,7 +785,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='16';
+const VERSION='17';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -1572,7 +1582,8 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 16',['إحصائيات المراجعة: مراجعة الأسبوع، الاتجاه في 8 أسابيع، في وقته وقضاء وفايت، الأنماط، الحمل الحقيقي، وسرعة المشاريع.','المشروع: ابدأ دورة جديدة بنفس الإعدادات، والدورات القديمة تتحفظ.']],
+const NEWS=[['النسخة 17',['تنبيه نسخة احتياطية: لو عدّى أسبوع من آخر نسخة بيفكرك تنزّلها (أو بعد يومين، أو متفكرنيش).']],
+  ['النسخة 16',['إحصائيات المراجعة: مراجعة الأسبوع، الاتجاه في 8 أسابيع، في وقته وقضاء وفايت، الأنماط، الحمل الحقيقي، وسرعة المشاريع.','المشروع: ابدأ دورة جديدة بنفس الإعدادات، والدورات القديمة تتحفظ.']],
   ['النسخة 15',['سؤال القضاء بيسألك قضيته امتى.','المشروع شكل واحد: كمية، وحدة أو دقايق، موعد ثابت اختياري، وأيام احتياطي تختارها بنفسك.','أجزاء بأسماء وأحجام: "جزء 3 = 20" والكارت يكتب من صفحة كذا لكذا.','أوقف فترة من يوم لحد يوم، والتنقل لأيام المستقبل من غير حد.']],
   ['النسخة 14',['المشروع: قسّم على أيام أو أسابيع، أو قول الكمية في اليوم وأنا أحسب النهاية.','ترحيل الباقي على الأسبوع ده أو كام أسبوع أو كام يوم، ومد المدة للكمية العادية.','الترتيب (اختياري): الخطة تمشي مع تقدمك، مثلاً صفحة 6 بعد 5. وأجّل أسبوع بخيارين.','المشروع بالدقايق، ومدة مفتوحة من غير حد.','التحدي اتشال من الشاشة (بياناتك القديمة محفوظة).']],
   ['النسخة 13',['تقرير PDF تفصيلي للطباعة: ملخص، جدول يوم بيوم لكل قسم (✓ في وقتها، ◐ قضاء، ✗ ما اتعملش)، المشاريع والمهام، وصفحة للمراجعة بخط إيدك.']],
@@ -1922,7 +1933,7 @@ function render(){
   renderSecBar();
   if(secEdit){$('fab').hidden=true;$('timerFab').hidden=true}
   if($('fab').hidden)fabMenu(false);
-  installUI();$('helpCard').hidden=!ready||tab!=='vToday'||!!opt('seenHelp')||!!picking;$('newsCard').hidden=!ready||tab!=='vToday'||!opt('seenHelp')||opt('seenVer')===VERSION||!!picking;
+  installUI();$('backupCard').hidden=!backupDue();$('helpCard').hidden=!ready||tab!=='vToday'||!!opt('seenHelp')||!!picking;$('newsCard').hidden=!ready||tab!=='vToday'||!opt('seenHelp')||opt('seenVer')===VERSION||!!picking;
   document.querySelector('header').hidden=tab!=='vToday';if(tab!=='vToday')$('installBar').hidden=true;
   if(tab==='vToday')renderToday();
   if(tab==='vFollow'){
