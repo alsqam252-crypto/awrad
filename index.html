@@ -286,20 +286,26 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
     <label class="row"><input type="checkbox" id="lateNo">متسألنيش تاني</label><button type="button" id="lateCancel">إلغاء</button></div>
 </div>
 <div id="projSheet" role="dialog" aria-label="مشروع" hidden>
-  <form class="stack" id="projForm"><h2>مشروع جديد</h2>
+  <form class="stack" id="projForm"><h2 id="projTitle">مشروع جديد</h2>
     <label>الاسم<input id="pName" type="text" maxlength="60" placeholder="مثلاً: ختمة، واجب الفيزياء"></label>
     <label>القسم<select id="pCat"></select></label>
-    <label>الكمية الكلية<input id="pTotal" type="text" inputmode="decimal" placeholder="مثلاً 604 أو 70"></label>
-    <label class="row"><input type="checkbox" id="pMin"> الكمية بالدقايق (مش عدد)</label>
+    <label>هدف المشروع (اختياري)<input id="pGoalT" type="text" maxlength="80" placeholder="مثلاً: مراجعة سورة كذا"></label>
+    <label>تفاصيل الهدف (اختياري)<input id="pGoalD" type="text" maxlength="400" placeholder="مثلاً: من صفحة كذا لصفحة كذا"></label>
+    <div class="stack" id="pPlan">
+      <label>بيتحسب بإيه<select id="pMeasure"><option value="count">عدد (صفحات...)</option><option value="min">دقايق</option><option value="both">الاتنين معًا</option><option value="any">أي واحد منهم</option></select></label>
+      <label>الكمية الكلية<input id="pTotal" type="text" inputmode="decimal" placeholder="مثلاً 604 أو 70"></label>
+      <label id="pTotal2Row">الدقايق الكلية<input id="pTotal2" type="text" inputmode="decimal" placeholder="مثلاً 600"></label>
+      <div class="row"><label class="grow">أو: من رقم<input id="pFrom" type="text" inputmode="decimal" placeholder="41"></label><label class="grow">إلى رقم<input id="pTo" type="text" inputmode="decimal" placeholder="160"></label></div>
+      <label>من يوم<input id="pStart" type="date"></label>
+      <label id="pEndRow">لحد يوم<input id="pEnd" type="date"></label>
+      <label id="pPerRow">أو: الكمية في اليوم (وأنا أحسب النهاية)<input id="pPer" type="text" inputmode="decimal" placeholder="مثلاً 2.5"></label>
+      <label>موعد ثابت (اختياري، امتحان أو تسليم)<input id="pExam" type="date"></label>
+      <label id="pBeforeRow">أخلص قبل الموعد بكام يوم<input id="pBefore" type="number" min="0" max="365" inputmode="numeric" value="0"></label>
+      <label>أيام احتياطي في الآخر<input id="pSpare" type="number" min="0" max="365" inputmode="numeric" value="0"></label>
+      <div class="stack"><div>أيام راحة (اختياري)</div><div class="chips" id="pRest"></div></div>
+    </div>
     <label id="pUnitRow">الوحدة<input id="pUnit" type="text" maxlength="20" value="صفحة"></label>
-    <label class="row"><input type="checkbox" id="pAux"><span id="pAuxText">سجّل الدقايق كمان (للإحصائيات بس)</span></label>
-    <label>من يوم<input id="pStart" type="date"></label>
-    <label id="pEndRow">لحد يوم<input id="pEnd" type="date"></label>
-    <label id="pPerRow">أو: الكمية في اليوم (وأنا أحسب النهاية)<input id="pPer" type="text" inputmode="decimal" placeholder="مثلاً 1"></label>
-    <label>موعد ثابت (اختياري، امتحان أو تسليم)<input id="pExam" type="date"></label>
-    <label id="pBeforeRow">أخلص قبل الموعد بكام يوم<input id="pBefore" type="number" min="0" max="365" inputmode="numeric" value="0"></label>
-    <label>أيام احتياطي في الآخر<input id="pSpare" type="number" min="0" max="365" inputmode="numeric" value="0"></label>
-    <div class="stack"><div>أيام راحة (اختياري)</div><div class="chips" id="pRest"></div></div>
+    <label class="row" id="pAuxRow"><input type="checkbox" id="pAux"><span id="pAuxText">سجّل الدقايق كمان (للإحصائيات بس)</span></label>
     <label id="pItemsRow">أجزاء بأسماء (اختياري، كل جزء في سطر، وممكن حجمه بعد =)<textarea id="pItems" rows="4" maxlength="3000" placeholder="جزء 1 = 20&#10;جزء 2 = 20"></textarea></label>
     <label class="row"><input type="checkbox" id="pFollow" checked> الترتيب: الخطة تمشي مع تقدمي</label>
     <div class="mute" id="pPreview"></div><div class="alert card" id="pErr" hidden></div>
@@ -376,7 +382,7 @@ function keepPast(old,into=old){
   if(started(old)<=until&&!(last&&last.until>=until))into.hist=[...list,{until,type:old.type,goal:old.goal,goal2:old.goal2,mode:old.mode,freq:old.freq,pick:old.pick,days:[...old.days],unit:old.unit,plan:old.plan||[]}];
 }
 const planAt=(h,k)=>{let p=h.plan[0];for(const x of h.plan)if(x[0]<=k)p=x;return p};
-const goalMin=(h,k=today())=>{if(h.proj)return h.type==='min'?h.proj.sched[k]||0:0;const c=at(h,k);return c.plan&&c.plan.length?planAt(c,k)[2]||0:c.type==='min'||c.type==='both'?c.goal:0};
+const goalMin=(h,k=today())=>{if(h.proj){const v=h.proj.sched[k]||0;return h.type==='min'?v:h.type==='both'&&h.proj.total?num1(v*h.proj.total2/h.proj.total):0}const c=at(h,k);return c.plan&&c.plan.length?planAt(c,k)[2]||0:c.type==='min'||c.type==='both'?c.goal:0};
 const goalCount=(h,k=today())=>{if(h.proj)return h.type==='min'?0:h.proj.sched[k]||0;const c=at(h,k);if(c.plan&&c.plan.length)return planAt(c,k)[1]||0;return c.type==='count'?c.goal:c.type==='both'?c.goal2:0};
 const metMin=(h,k)=>goalMin(h,k)>0&&entry(h,k).min>=goalMin(h,k)-EPS;
 const metCount=(h,k)=>goalCount(h,k)>0&&entry(h,k).count>=goalCount(h,k)-EPS;
@@ -453,7 +459,7 @@ function calLink(h){
 }
 const time12=t=>{const [h,m]=t.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'numeric',minute:'2-digit'})};
 const tint=(node,h)=>{node.style.setProperty('--c',colorOf(h));return node};
-function edit(id){const h=habits[id];editing=id;tab='vAdd';$('name').value=h.name;$('type').value=h.type==='both'&&h.mode==='any'?'either':h.type;$(h.bad?'kindBad':'kindGood').checked=true;$('goal').value=h.goal||'';$('unit').value=h.unit;$('freq').value=h.pick||h.freq;pickDays=new Set(h.pick?h.days:[]);$('goal2').value=h.goal2||'';$('calMin').value=h.calMin||'';$('calUntil').value=h.calUntil;$('calNote').value=h.calNote;$('time').value=h.time;$('expect').value=h.expect||'';$('auxOn').checked=!!h.aux.on;$('auxGoal').value=h.aux.goal||'';$('auxPer').value=h.aux.per;iconPick=h.icon;$('steps').value=h.steps.join('\n');$('challenge').value=h.end?Math.round((date(h.end)-date(h.created))/864e5)+1:'';$('remind').checked=h.remind;picked=new Set(h.days);color=h.color;formUI();render();$('cat').value=cats().some(x=>x.id===h.cat)?h.cat:'';formUI()}
+function edit(id){if(habits[id].proj){projOpen(id);return}const h=habits[id];editing=id;tab='vAdd';$('name').value=h.name;$('type').value=h.type==='both'&&h.mode==='any'?'either':h.type;$(h.bad?'kindBad':'kindGood').checked=true;$('goal').value=h.goal||'';$('unit').value=h.unit;$('freq').value=h.pick||h.freq;pickDays=new Set(h.pick?h.days:[]);$('goal2').value=h.goal2||'';$('calMin').value=h.calMin||'';$('calUntil').value=h.calUntil;$('calNote').value=h.calNote;$('time').value=h.time;$('expect').value=h.expect||'';$('auxOn').checked=!!h.aux.on;$('auxGoal').value=h.aux.goal||'';$('auxPer').value=h.aux.per;iconPick=h.icon;$('steps').value=h.steps.join('\n');$('challenge').value=h.end?Math.round((date(h.end)-date(h.created))/864e5)+1:'';$('remind').checked=h.remind;picked=new Set(h.days);color=h.color;formUI();render();$('cat').value=cats().some(x=>x.id===h.cat)?h.cat:'';formUI()}
 /* week and month views */
 function nav(title,sub,prev,next,atEnd){
   const mid=el('div',{className:'grow'},el('h2',{textContent:title}),fold('range','من يوم كام لكام',el('div',{className:'mute',textContent:sub})));mid.style.textAlign='center';
@@ -733,7 +739,7 @@ function clean(h,id){
   const dates=a=>(Array.isArray(a)?a:[]).filter(isDay);
   const proj=(()=>{const p=h.proj;if(!p||!isDay(p.start)||!isDay(p.end))return null;const sched={};
     for(const k in p.sched||{})if(isDay(k)&&num(p.sched[k])>0)sched[k]=num(p.sched[k]);
-    return{rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done)})).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
+    return{goal:{title:String((p.goal&&p.goal.title)||'').slice(0,80),details:String((p.goal&&p.goal.details)||'').slice(0,400)},total2:num(p.total2),base:num(p.base),rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done),title:String(c.title||'').slice(0,80)})).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
   return{proj,aux:{on:!!(h.aux&&h.aux.on),goal:num(h.aux&&h.aux.goal),per:h.aux&&h.aux.per==='week'?'week':'day'},quests,hist,noAsk:!!h.noAsk,nudge:isDay(h.nudge)?h.nudge:'',bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
     time:/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)?h.time:'',remind:!!h.remind,days:days.length?days:[0,1,2,3,4,5,6],created:isDay(h.created)?h.created:today(),order:num(h.order),
     timer:h.timer&&isDay(h.timer.day)?{start:num(h.timer.start),day:h.timer.day}:null,log};
@@ -785,7 +791,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='17';
+const VERSION='18';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -1098,9 +1104,11 @@ const gap=(a,b)=>Math.round((date(b)-date(a))/864e5);
 const projDays=p=>{const out=[];for(let k=p.start;k<=p.end&&out.length<6000;k=add(k,1))out.push(k);return out};
 /* an even split in whole numbers when the amount is whole */
 function dist(total,list){
-  const out={},n=list.length;if(!n)return out;
-  const whole=Number.isInteger(total),base=whole?Math.floor(total/n):Math.floor(total/n*100)/100,extra=whole?total-base*n:num1(total-base*n);
-  list.forEach((k,i)=>{let v=base;if(whole){if(i<extra)v+=1}else if(i===n-1)v=num1(base+extra);if(v>0)out[k]=v});
+  const out={},n=list.length;if(!n||!(total>0))return out;
+  const q=Math.round(total*4),base=Math.floor(q/n),extra=q-base*n;let sum=0;
+  list.forEach((k,i)=>{const v=(base+(i<extra?1:0))/4;if(v>0){out[k]=v;sum+=v}});
+  const last=list[n-1],gapv=num1(total-sum);
+  if(Math.abs(gapv)>EPS&&out[last]!==undefined)out[last]=num1(out[last]+gapv);
   return out;
 }
 const pVal=(h,e)=>(h.type==='min'?e.min:e.count)||0;
@@ -1159,25 +1167,31 @@ function pauseDo(id,from,to,keepEnd){
   p.moved=(p.moved||0)+1;
   if(keepEnd)rebalance(id,'');else replan(id,{per:rate});
 }
-function newCycle(id,total,start,end,per,itemsText){
-  const h=habits[id],p=h.proj,x=projState(h),rest=new Set(p.rest);
-  if(!(total>0)||!isDay(start))return'اكتب الكمية وتاريخ البداية.';
+function parseParts(text){
+  const items=[],sizes=[];text.split('\n').map(v=>v.trim()).filter(Boolean).slice(0,200).forEach(l=>{const m=l.split('='),sz=m.length>1?amount(m[m.length-1]):0;items.push((m.length>1?m.slice(0,-1).join('='):l).trim()||l);sizes.push(sz>0?sz:1)});
+  return{items,sizes};
+}
+function newCycle(id,o){
+  const h=habits[id],p=h.proj,x=projState(h),rest=new Set(p.rest);let{total,start,end}=o;const per=o.per;
+  const base=o.to>0&&o.to>=(o.from||1)?Math.max(0,(o.from||1)-1):(o.from>1?o.from-1:0);
+  if(o.to>0&&o.to>=(o.from||1))total=num1(o.to-base);
+  if(!(total>0)||!isDay(start))return'اكتب الكمية (أو من رقم لرقم) وتاريخ البداية.';
   if(per>0){let k=start,c=0;const n=Math.ceil(total/per-1e-9);for(let i=0;i<6000&&rest.size<7;i++,k=add(k,1))if(!rest.has(date(k).getDay())){c++;if(c>=n)break}end=k}
   else if(!isDay(end)||end<start)return'اكتب تاريخ النهاية أو الكمية في اليوم.';
   const all=[];for(let k=start;k<=end&&all.length<6000;k=add(k,1))all.push(k);
   const use=all.filter(k=>!rest.has(date(k).getDay()));if(!use.length)return'مفيش أيام شغل في المدة دي.';
-  const items=[],sizes=[];itemsText.split('\n').map(v=>v.trim()).filter(Boolean).slice(0,200).forEach(l=>{const m=l.split('='),sz=m.length>1?amount(m[m.length-1]):0;items.push((m.length>1?m.slice(0,-1).join('='):l).trim()||l);sizes.push(sz>0?sz:1)});
+  const{items,sizes}=parseParts(o.items||'');
   remember('بدأت دورة جديدة');
-  p.cycles=[...(p.cycles||[]),{start:p.start,end:p.end<start?p.end:add(start,-1),total:p.total,done:x.all}];
+  p.cycles=[...(p.cycles||[]),{start:p.start,end:p.end<start?p.end:add(start,-1),total:p.total,done:x.all,title:p.goal.title}];
   for(const k of all)delete p.sched[k];
-  Object.assign(p,{start,end,total,items,sizes,spare:[],off:all.filter(k=>rest.has(date(k).getDay())),per:per>0?per:Math.ceil(total/use.length*100)/100,asked:'',moved:0,ext:0,exam:''});
+  Object.assign(p,{start,end,total,total2:p.total2&&p.total?num1(p.total2/p.total*total):0,base,items,sizes,spare:[],off:all.filter(k=>rest.has(date(k).getDay())),per:per>0?per:Math.ceil(total/use.length*100)/100,asked:'',moved:0,ext:0,exam:'',goal:{title:(o.gt||'').trim().slice(0,80),details:(o.gd||'').trim().slice(0,400)}});
   Object.assign(p.sched,dist(total,use));h.end=end;h.created=start;save(id);render();return'';
 }
 function cycleUI(id,h){
-  const p=h.proj,inp=(ph,ty)=>el('input',{type:ty||'text',placeholder:ph,inputMode:ty?undefined:'decimal'}),total=inp('الكمية الكلية'),start=inp('','date'),end=inp('','date'),per=inp('أو: الكمية في اليوم'),items=el('textarea',{rows:3,placeholder:'أجزاء بأسماء (اختياري)، كل جزء في سطر'}),err=el('div',{className:'mute'});
+  const p=h.proj,inp=(ph,ty)=>el('input',{type:ty||'text',placeholder:ph,inputMode:ty?undefined:'decimal'}),gt=inp('هدف الدورة (مثلاً: مراجعة سورة كذا)'),gd=inp('تفاصيل الهدف (اختياري)'),total=inp('الكمية الكلية'),from=inp('من رقم'),to=inp('إلى رقم'),start=inp('','date'),end=inp('','date'),per=inp('أو: الكمية في اليوم'),items=el('textarea',{rows:3,placeholder:'أجزاء بأسماء (اختياري)، كل جزء في سطر'}),err=el('div',{className:'mute'});
   start.value=add(p.end,1)>today()?add(p.end,1):today();end.value=add(start.value,6);
-  const go=btn('ابدأ الدورة',()=>{const e=newCycle(id,amount(total.value),start.value,end.value,amount(per.value),items.value);if(e)err.textContent=e},'primary');
-  return[el('div',{className:'mute',textContent:'بتبدأ نفس المشروع من الأول بنفس الاسم والقسم والوحدة والراحة، والدورة القديمة بتتحفظ.'}),total,el('label',{},el('span',{textContent:'من يوم'}),start),el('label',{},el('span',{textContent:'لحد يوم'}),end),per,items,go,err];
+  const go=btn('ابدأ الدورة',()=>{const e=newCycle(id,{total:amount(total.value),start:start.value,end:end.value,per:amount(per.value),items:items.value,from:amount(from.value),to:amount(to.value),gt:gt.value,gd:gd.value});if(e)err.textContent=e},'primary');
+  return[el('div',{className:'mute',textContent:'بتبدأ نفس المشروع من الأول بنفس الاسم والقسم والوحدة والراحة، والدورة القديمة بتتحفظ.'}),gt,gd,total,el('div',{className:'row'},from,to),el('label',{},el('span',{textContent:'من يوم'}),start),el('label',{},el('span',{textContent:'لحد يوم'}),end),per,items,go,err];
 }
 function toggleSpare(id,k){
   const h=habits[id],p=h.proj;remember('اتغيّر الاحتياطي');
@@ -1197,7 +1211,7 @@ function lessonsFor(h,k){
   const n=p.sched[k],end=start+n;let names='',plain=true;
   if(p.items.length){let acc=0;const out=[];p.items.forEach((name,i)=>{const sz=p.sizes[i]>0?p.sizes[i]:1,lo=acc,hi=acc+sz;acc=hi;if(sz!==1)plain=false;if(hi>start+1e-6&&lo<end-1e-6)out.push(name)});names=out.join('، ')}
   let range='';
-  if(h.type!=='min'&&(!names||!plain)){const from=Math.floor(start+1e-6)+1,to=Math.floor(end+1e-6);range=to>from?'من '+from+' إلى '+to:'رقم '+from}
+  if(h.type!=='min'&&(!names||!plain)){const from=Math.floor(start+1e-6)+1+(p.base||0),to=Math.floor(end+1e-6)+(p.base||0);range=to>from?'من '+from+' إلى '+to:'رقم '+from}
   return [names,range].filter(Boolean).join(' · ');
 }
 function carryUI(id,h){
@@ -1243,7 +1257,8 @@ function projBlock(id,h){
   const pf=el('input',{type:'date',value:add(ws,7)}),pt=el('input',{type:'date',value:add(ws,13)});pf.setAttribute('aria-label','من يوم');pt.setAttribute('aria-label','لحد يوم');
   return el('div',{className:'stack quests'},el('strong',{textContent:'📘 خطة المشروع'}),
     el('div',{textContent:(p.exam?'الموعد '+short(p.exam)+' · ':'')+short(p.start)+' – '+short(p.end)}),
-    el('div',{textContent:'المنجز '+fq(x.all)+' من '+fq(p.total)+' '+h.unit+' · '+Math.min(100,Math.floor(x.all/p.total*100))+'%'}),
+    ...(p.goal.title||p.goal.details?[el('div',{textContent:'🎯 '+(p.goal.title||'')+(p.goal.details?' — '+p.goal.details:'')})]:[]),
+    el('div',{textContent:'المنجز '+fq(x.all)+' من '+fq(p.total)+' '+(h.type==='min'?'دقيقة':h.unit)+' · '+Math.min(100,Math.floor(x.all/p.total*100))+'%'}),
     el('div',{textContent:'الأسبوع ده: '+fq(num1(wDone))+' من '+fq(num1(wPlan))+' · أعلى كمية في اليوم '+fq(top)+(x.behind?' · متأخر '+fq(x.debt):'')}),
     ...weekRows,
     fold('edit'+id,'عدّل الخطة',el('div',{className:'row'},el('label',{className:'grow'},el('span',{textContent:'كمية اليوم'}),per),el('label',{className:'grow'},el('span',{textContent:'تاريخ النهاية'}),end)),apply,
@@ -1252,17 +1267,21 @@ function projBlock(id,h){
     fold('pause'+id,'أوقف فترة',el('div',{className:'row'},el('label',{className:'grow'},el('span',{textContent:'من'}),pf),el('label',{className:'grow'},el('span',{textContent:'لحد'}),pt)),
       el('div',{className:'row'},btn('النهاية تتأخر',act(id,'اتوقفت الفترة',()=>{if(isDay(pf.value)&&isDay(pt.value)&&pt.value>=pf.value)pauseDo(id,pf.value,pt.value,false)}),'grow'),btn('النهاية زي ما هي',act(id,'اتوقفت الفترة',()=>{if(isDay(pf.value)&&isDay(pt.value)&&pt.value>=pf.value)pauseDo(id,pf.value,pt.value,true)}),'grow'))),
     fold('cycle'+id,'ابدأ دورة جديدة',...cycleUI(id,h)),
-    ...((p.cycles||[]).length?[fold('cycles'+id,'الدورات السابقة ('+p.cycles.length+')',...p.cycles.map(c=>el('div',{className:'planrow',textContent:short(c.start)+' – '+short(c.end)+' · '+fq(c.done)+' من '+fq(c.total)+' '+h.unit+' ('+(c.total?Math.min(100,Math.floor(c.done/c.total*100)):0)+'%)'})))]:[]),
+    ...((p.cycles||[]).length?[fold('cycles'+id,'الدورات السابقة ('+p.cycles.length+')',...p.cycles.map(c=>el('div',{className:'planrow',textContent:(c.title?c.title+' · ':'')+short(c.start)+' – '+short(c.end)+' · '+fq(c.done)+' من '+fq(c.total)+' '+h.unit+' ('+(c.total?Math.min(100,Math.floor(c.done/c.total*100)):0)+'%)'})))]:[]),
     btn('الترتيب: '+(p.follow?'شغال (الخطة تمشي مع تقدمك)':'مقفول (الخطة على التواريخ)'),act(id,'اتغير الترتيب',()=>{p.follow=!p.follow})),
     el('div',{className:'mute',textContent:'غيّر كمية أي يوم (0 = راحة) والباقي بيتوزع على الأيام الجاية.'}));
 }
 /* the sheet to start one */
 let pRest=new Set();
 const projClose=()=>{$('projSheet').hidden=true};
+let projEditing='';
 function projDraft(){
-  const p={kind:'work',start:$('pStart').value,end:'',exam:$('pExam').value,total:0,items:[],sizes:[],spare:[],off:[],rest:[...pRest],follow:$('pFollow').checked,sched:{},per:0,asked:'',min:$('pMin').checked};
-  $('pItems').value.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,200).forEach(l=>{const m=l.split('='),sz=m.length>1?amount(m[m.length-1]):0;p.items.push((m.length>1?m.slice(0,-1).join('='):l).trim()||l);p.sizes.push(sz>0?sz:1)});
-  const typed=amount($('pTotal').value);p.total=typed>0?typed:num1(p.sizes.reduce((a,b)=>a+b,0));
+  const ms=$('pMeasure').value,both=ms==='both'||ms==='any',pp=parseParts($('pItems').value);
+  const p={kind:'work',measure:ms,start:$('pStart').value,end:'',exam:$('pExam').value,total:0,total2:0,base:0,items:pp.items,sizes:pp.sizes,spare:[],off:[],rest:[...pRest],follow:$('pFollow').checked,sched:{},per:0,asked:'',goal:{title:$('pGoalT').value.trim().slice(0,80),details:$('pGoalD').value.trim().slice(0,400)}};
+  const from=amount($('pFrom').value),to=amount($('pTo').value);
+  if(to>0&&to>=(from||1)){p.base=Math.max(0,(from||1)-1);p.total=num1(to-p.base)}
+  else{const typed=amount($('pTotal').value);p.total=typed>0?typed:num1(pp.sizes.reduce((a,b)=>a+b,0));if(from>1)p.base=from-1}
+  p.total2=both?amount($('pTotal2').value):0;
   const per=amount($('pPer').value),sp=Math.max(0,Math.round(Number($('pSpare').value)||0)),before=Math.max(0,Math.round(Number($('pBefore').value)||0));
   if(isDay(p.exam))p.end=add(p.exam,-before);
   else if(per>0&&p.total>0&&isDay(p.start)&&pRest.size<7){let k=p.start,c=0;const n=Math.ceil(p.total/per-1e-9);for(let i=0;i<6000;i++,k=add(k,1))if(!pRest.has(date(k).getDay())){c++;if(c>=n)break}p.end=add(k,sp);p.perGiven=per}
@@ -1274,7 +1293,8 @@ function projPlan(p){
   if(!isDay(p.end))return'اكتب تاريخ النهاية أو الكمية في اليوم أو الموعد.';
   if(p.end<p.start)return'النهاية قبل البداية.';
   if(gap(p.start,p.end)>5000)return'المدة طويلة قوي.';
-  if(!(p.total>0))return'اكتب الكمية.';
+  if(!(p.total>0))return'اكتب الكمية (أو من رقم لرقم).';
+  if((p.measure==='both'||p.measure==='any')&&!(p.total2>0))return'اكتب الدقايق الكلية.';
   if(pRest.size>=7)return'كل الأيام راحة.';
   const all=projDays(p),spareN=Math.max(0,Math.min(all.length-1,Math.round(Number($('pSpare').value)||0)));
   p.spare=all.slice(all.length-spareN);p.off=all.filter(k=>pRest.has(date(k).getDay()));
@@ -1283,29 +1303,48 @@ function projPlan(p){
   p.sched=dist(p.total,use);p.per=p.perGiven||Math.ceil(p.total/use.length*100)/100;p.use=use.length;return'';
 }
 function projUI(){
-  const fixed=isDay($('pExam').value),min=$('pMin').checked;
-  $('pEndRow').hidden=$('pPerRow').hidden=fixed;$('pBeforeRow').hidden=!fixed;
+  const ed=projEditing?habits[projEditing]:null,ms=$('pMeasure').value,min=ed?ed.type==='min':ms==='min',both=ed?ed.type==='both':ms==='both'||ms==='any';
+  $('pPlan').hidden=!!ed;$('projTitle').textContent=ed?'تعديل المشروع':'مشروع جديد';
+  $('pTotal2Row').hidden=!both;$('pAuxRow').hidden=both;
   $('pUnitRow').hidden=min&&!$('pAux').checked;$('pAuxText').textContent=min?'سجّل العدد كمان (للإحصائيات بس)':'سجّل الدقايق كمان (للإحصائيات بس)';
+  if(ed){$('pPreview').textContent='';return}
+  const fixed=isDay($('pExam').value);
+  $('pEndRow').hidden=$('pPerRow').hidden=fixed;$('pBeforeRow').hidden=!fixed;
   $('pRest').replaceChildren(...DAYS.map(([n,l])=>{const b=btn(l,()=>{pRest.has(n)?pRest.delete(n):pRest.add(n);projUI()});b.setAttribute('aria-pressed',pRest.has(n));return b}));
   const p=projDraft(),e=projPlan(p),unit=min?'دقيقة':$('pUnit').value.trim()||'صفحة';
-  $('pPreview').textContent=e?e:p.use+' يوم شغل · حوالي '+fq(p.per)+' '+unit+' في اليوم'+(p.spare.length?' · وآخر '+p.spare.length+' احتياطي':'')+' · هتخلص '+greg(p.end);
+  $('pPreview').textContent=e?e:p.use+' يوم شغل · حوالي '+fq(p.per)+' '+unit+' في اليوم'+(both?' و'+fq(num1(p.per*p.total2/p.total))+' دقيقة':'')+(p.spare.length?' · وآخر '+p.spare.length+' احتياطي':'')+' · هتخلص '+greg(p.end);
 }
-function projOpen(){
+function projOpen(editId){
+  projEditing=typeof editId==='string'?editId:'';
   const c=$('pCat');c.replaceChildren(el('option',{value:'',textContent:'بدون قسم'}),...cats().map(x=>el('option',{value:x.id,textContent:x.name})));
-  c.value=catFilter!=='all'&&cats().some(x=>x.id===catFilter)?catFilter:tab==='vSections'&&cats().some(x=>x.id===(openSub||openCat))?(openSub||openCat):'';
-  $('pName').value='';$('pTotal').value='';$('pUnit').value='صفحة';$('pExam').value='';$('pItems').value='';$('pPer').value='';$('pMin').checked=false;$('pAux').checked=false;$('pFollow').checked=true;
-  $('pStart').value=today();$('pEnd').value=add(today(),6);$('pSpare').value='0';$('pBefore').value='0';pRest=new Set();$('pErr').hidden=true;
-  projUI();$('projSheet').hidden=false;$('pName').focus();
+  if(projEditing){
+    const h=habits[projEditing],p=h.proj;
+    $('pName').value=h.name;c.value=h.cat||'';$('pUnit').value=h.unit;$('pAux').checked=!!h.aux.on;$('pFollow').checked=p.follow;$('pGoalT').value=p.goal.title;$('pGoalD').value=p.goal.details;
+    $('pItems').value=p.items.map((n,i)=>p.sizes[i]>0&&p.sizes[i]!==1?n+' = '+p.sizes[i]:n).join('\n');
+  }else{
+    c.value=catFilter!=='all'&&cats().some(x=>x.id===catFilter)?catFilter:tab==='vSections'&&cats().some(x=>x.id===(openSub||openCat))?(openSub||openCat):'';
+    for(const k of ['pName','pTotal','pTotal2','pFrom','pTo','pExam','pItems','pPer','pGoalT','pGoalD'])$(k).value='';
+    $('pUnit').value='صفحة';$('pMeasure').value='count';$('pAux').checked=false;$('pFollow').checked=true;
+    $('pStart').value=today();$('pEnd').value=add(today(),6);$('pSpare').value='0';$('pBefore').value='0';pRest=new Set();
+  }
+  $('pErr').hidden=true;projUI();$('projSheet').hidden=false;$('pName').focus();
 }
 $('projForm').oninput=()=>projUI();
 $('pCancel').onclick=projClose;
 $('projSheet').onclick=ev=>{if(ev.target===$('projSheet'))projClose()};
 $('projForm').onsubmit=ev=>{
   ev.preventDefault();if(!ready)return;
-  const name=$('pName').value.trim(),p=projDraft(),e=name?projPlan(p):'اكتب اسم المشروع.';
+  const name=$('pName').value.trim();
+  if(projEditing){
+    if(!name){$('pErr').textContent='اكتب اسم المشروع.';$('pErr').hidden=false;return}
+    const id=projEditing,h=habits[id],pp=parseParts($('pItems').value),min=h.type==='min',both=h.type==='both';
+    habits[id]=clean({...h,name,cat:$('pCat').value,unit:min&&!$('pAux').checked?'دقيقة':$('pUnit').value.trim()||'صفحة',aux:{on:!both&&$('pAux').checked,goal:h.aux.goal||0,per:h.aux.per},proj:{...h.proj,items:pp.items,sizes:pp.sizes,follow:$('pFollow').checked,goal:{title:$('pGoalT').value.trim(),details:$('pGoalD').value.trim()}}},id);
+    save(id);projClose();render();return;
+  }
+  const p=projDraft(),e=name?projPlan(p):'اكتب اسم المشروع.';
   if(e){$('pErr').textContent=e;$('pErr').hidden=false;return}
-  const id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  habits[id]=clean({name,type:p.min?'min':'count',goal:1,unit:p.min&&!$('pAux').checked?'دقيقة':$('pUnit').value.trim()||'صفحة',aux:{on:$('pAux').checked,goal:0,per:'day'},freq:0,days:[0,1,2,3,4,5,6],cat:$('pCat').value,color:0,created:p.start,order:Date.now(),end:p.end,icon:'📘',proj:p,log:{}},id);
+  const id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),ms=p.measure,type=ms==='min'?'min':ms==='count'?'count':'both';
+  habits[id]=clean({name,type,mode:ms==='any'?'any':'both',goal:1,goal2:1,unit:ms==='min'&&!$('pAux').checked?'دقيقة':$('pUnit').value.trim()||'صفحة',aux:{on:type!=='both'&&$('pAux').checked,goal:0,per:'day'},freq:0,days:[0,1,2,3,4,5,6],cat:$('pCat').value,color:0,created:p.start,order:Date.now(),end:p.end,icon:'📘',proj:p,log:{}},id);
   save(id);projClose();tab='vToday';sel=p.start>today()?p.start:today();openCards.add(id);render();
 };
 $('addProj').onclick=()=>{fabMenu(false);projOpen()};
@@ -1368,6 +1407,7 @@ function card(id,h){
   if(h.bad)bits.unshift(done?'بعدت عنها':'علّم لو بعدت عنها');
   if(!scheduled(h,k))bits.push(h.proj?(k>=h.proj.start&&k<=h.proj.end?'يوم راحة أو احتياطي':'خارج المدة'):'مش من أيامه');
   const info=el('button',{type:'button',className:'info grow',onclick:()=>{open?openCards.delete(id):openCards.add(id);render()}},el('strong',{textContent:(h.bad?'🚫 ':'')+label(h)}),el('span',{className:'mute',textContent:bits.join(' · ')}));
+  if(h.proj&&h.proj.goal.title)info.append(el('span',{className:'questline',textContent:'🎯 '+h.proj.goal.title}));
   const lessons=lessonsFor(h,k);if(lessons)info.append(el('span',{className:'questline',textContent:'📖 '+lessons}));
   info.setAttribute('aria-expanded',open);
   const percent=dayPct(h,k);
@@ -1582,7 +1622,8 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 17',['تنبيه نسخة احتياطية: لو عدّى أسبوع من آخر نسخة بيفكرك تنزّلها (أو بعد يومين، أو متفكرنيش).']],
+const NEWS=[['النسخة 18',['المشروع: الكسور بتتحسب صح (2.5 مش 3)، وتعديل المشروع بيفتح فورم المشروع نفسه.','القياس بالعدد أو الدقايق أو الاتنين معًا أو أي واحد منهم، زي الورد.','من رقم لرقم (مثلاً صفحة 41 لـ 160) والكارت يكتب النهارده من كام لكام.','هدف المشروع باسم وتفاصيل، ولكل دورة هدفها.']],
+  ['النسخة 17',['تنبيه نسخة احتياطية: لو عدّى أسبوع من آخر نسخة بيفكرك تنزّلها (أو بعد يومين، أو متفكرنيش).']],
   ['النسخة 16',['إحصائيات المراجعة: مراجعة الأسبوع، الاتجاه في 8 أسابيع، في وقته وقضاء وفايت، الأنماط، الحمل الحقيقي، وسرعة المشاريع.','المشروع: ابدأ دورة جديدة بنفس الإعدادات، والدورات القديمة تتحفظ.']],
   ['النسخة 15',['سؤال القضاء بيسألك قضيته امتى.','المشروع شكل واحد: كمية، وحدة أو دقايق، موعد ثابت اختياري، وأيام احتياطي تختارها بنفسك.','أجزاء بأسماء وأحجام: "جزء 3 = 20" والكارت يكتب من صفحة كذا لكذا.','أوقف فترة من يوم لحد يوم، والتنقل لأيام المستقبل من غير حد.']],
   ['النسخة 14',['المشروع: قسّم على أيام أو أسابيع، أو قول الكمية في اليوم وأنا أحسب النهاية.','ترحيل الباقي على الأسبوع ده أو كام أسبوع أو كام يوم، ومد المدة للكمية العادية.','الترتيب (اختياري): الخطة تمشي مع تقدمك، مثلاً صفحة 6 بعد 5. وأجّل أسبوع بخيارين.','المشروع بالدقايق، ومدة مفتوحة من غير حد.','التحدي اتشال من الشاشة (بياناتك القديمة محفوظة).']],
