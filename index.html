@@ -447,7 +447,7 @@ $('lateSheet').onclick=ev=>{if(ev.target===$('lateSheet')){lateAsk=null;$('lateS
 function change(id,k,fn){const h=habits[id];if(!h)return;const e={...entry(h,k)};fn(e);h.log[k]=e;save(id);render()}
 function toggleTimer(id){
   const h=habits[id];
-  if(h.timer){const {start,day}=h.timer;h.timer=null;const m=Math.min(1440,(Date.now()-start)/60000);change(id,day,e=>e.min=Math.round((e.min+m)*100)/100)}
+  if(h.timer){const {start,day}=h.timer;h.timer=null;const m=Math.min(1440,(Date.now()-start)/60000),was=isDone(h,day);change(id,day,e=>e.min=Math.round((e.min+m)*100)/100);if(!was&&isDone(h,day)&&!h.bad&&!opt('noLate')&&passed(h,day))askLate(id,day,false)}
   else{h.timer={start:Date.now(),day:sel};save(id);render()}
 }
 const clock=start=>{const s=Math.max(0,Math.floor((Date.now()-start)/1000));return [s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')};
@@ -754,7 +754,7 @@ function clean(h,id){
   const dates=a=>(Array.isArray(a)?a:[]).filter(isDay);
   const proj=(()=>{const p=h.proj;if(!p||!isDay(p.start)||!isDay(p.end))return null;const sched={};
     for(const k in p.sched||{})if(isDay(k)&&num(p.sched[k])>0)sched[k]=num(p.sched[k]);
-    return{goal:{title:String((p.goal&&p.goal.title)||'').slice(0,80),details:String((p.goal&&p.goal.details)||'').slice(0,400)},total2:num(p.total2),base:num(p.base),rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done),title:String(c.title||'').slice(0,80)})).slice(0,200),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
+    return{goal:{title:String((p.goal&&p.goal.title)||'').slice(0,80),details:String((p.goal&&p.goal.details)||'').slice(0,400)},total2:num(p.total2),base:num(p.base),rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done),title:String(c.title||'').slice(0,80)})).slice(0,200),wk:Object.fromEntries(Object.entries(p.wk&&typeof p.wk==='object'?p.wk:{}).filter(([k,v])=>isDay(k)&&String(v||'').trim()).map(([k,v])=>[k,String(v).slice(0,200)]).slice(0,300)),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
   return{pri:[1,2,3,4].includes(Number(h.pri))?Number(h.pri):0,proj,aux:{on:!!(h.aux&&h.aux.on),goal:num(h.aux&&h.aux.goal),per:h.aux&&h.aux.per==='week'?'week':'day'},quests,hist,noAsk:!!h.noAsk,nudge:isDay(h.nudge)?h.nudge:'',bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
     time:/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)?h.time:'',remind:!!h.remind,days:days.length?days:[0,1,2,3,4,5,6],created:isDay(h.created)?h.created:today(),order:num(h.order),
     timer:h.timer&&isDay(h.timer.day)?{start:num(h.timer.start),day:h.timer.day}:null,log};
@@ -807,7 +807,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='19';
+const VERSION='20';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -1262,7 +1262,9 @@ function projBlock(id,h){
   for(const [w,list] of byWeek){
     const sum=list.reduce((a,k)=>a+(p.sched[k]||0),0),title='أسبوع '+short(list[0])+' – '+short(list[list.length-1])+' · '+fq(num1(sum))+' '+h.unit;
     if(w<add(ws,-14)||w>add(ws,28))continue;
-    weekRows.push(fold('plan'+id+w,title,...list.map(dayRow)));
+    const wg=el('input',{type:'text',maxLength:200,className:'dayAmt',value:p.wk[w]||'',placeholder:'هدف الأسبوع ده (اختياري)'});wg.setAttribute('aria-label','هدف الأسبوع');
+    wg.onchange=()=>{const v=wg.value.trim();const q={...p.wk};if(v)q[w]=v;else delete q[w];habits[id].proj.wk=q;save(id)};
+    weekRows.push(fold('plan'+id+w,title+(p.wk[w]?' · '+p.wk[w]:''),wg,...list.map(dayRow)));
   }
   const per=el('input',{type:'text',inputMode:'decimal',className:'dayAmt',value:String(p.per)}),end=el('input',{type:'date',value:p.end});
   const left=Math.max(0,num1(p.total-doneBefore(h)));let last='';
@@ -1637,7 +1639,8 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 19',['الأولويات الأربعة (مهم/عاجل) للورد والمهمة والمشروع، وفلتر، وشاشة "المصفوفة" في المتابعة.','أهداف أي فترة (الأسبوع ده أو الجاي أو من يوم لأي يوم) محسوبة من أورادك، وفي الإحصائيات والـ PDF.','خانات الشهر بتتعلّم بالضغط، و−1 و−5 د، ولما تعلّم "تم" على ورد بكمية بيسألك إيه اللي تم.','أعلى الصفحة: الدرجة والتقييم في صف واحد، والتنبيهات في زرار واحد.']],
+const NEWS=[['النسخة 20',['هدف مكتوب لكل أسبوع جوه المشروع (من خطة المشروع).','لو الهدف اتحقق بالتايمر في يوم فات، بيسألك قضاء ولا في وقته.']],
+  ['النسخة 19',['الأولويات الأربعة (مهم/عاجل) للورد والمهمة والمشروع، وفلتر، وشاشة "المصفوفة" في المتابعة.','أهداف أي فترة (الأسبوع ده أو الجاي أو من يوم لأي يوم) محسوبة من أورادك، وفي الإحصائيات والـ PDF.','خانات الشهر بتتعلّم بالضغط، و−1 و−5 د، ولما تعلّم "تم" على ورد بكمية بيسألك إيه اللي تم.','أعلى الصفحة: الدرجة والتقييم في صف واحد، والتنبيهات في زرار واحد.']],
   ['النسخة 18',['المشروع: الكسور بتتحسب صح (2.5 مش 3)، وتعديل المشروع بيفتح فورم المشروع نفسه.','القياس بالعدد أو الدقايق أو الاتنين معًا أو أي واحد منهم، زي الورد.','من رقم لرقم (مثلاً صفحة 41 لـ 160) والكارت يكتب النهارده من كام لكام.','هدف المشروع باسم وتفاصيل، ولكل دورة هدفها.']],
   ['النسخة 17',['تنبيه نسخة احتياطية: لو عدّى أسبوع من آخر نسخة بيفكرك تنزّلها (أو بعد يومين، أو متفكرنيش).']],
   ['النسخة 16',['إحصائيات المراجعة: مراجعة الأسبوع، الاتجاه في 8 أسابيع، في وقته وقضاء وفايت، الأنماط، الحمل الحقيقي، وسرعة المشاريع.','المشروع: ابدأ دورة جديدة بنفس الإعدادات، والدورات القديمة تتحفظ.']],
