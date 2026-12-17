@@ -140,7 +140,7 @@ body.picking main{padding-bottom:340px}
 .wird.done{background:color-mix(in srgb,var(--c) 48%,var(--card));border-color:var(--c)}
 .wird.bad{border-style:dashed}
 .circle.planned{border:2px dashed var(--accent);opacity:1}
-.top{flex-wrap:wrap}#ramadanBar{flex-basis:100%;text-align:center;font-size:.85rem;font-weight:700;background:var(--soft);border-radius:8px;padding:2px 8px}
+.top{flex-wrap:wrap}#ramadanBar{flex-basis:100%;text-align:center;font-size:.85rem;font-weight:700;background:var(--soft);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}#ramadanBar[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
 #deco{border-radius:14px;overflow:hidden;line-height:0}#deco svg{width:100%;height:92px}#deco text{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif}
 :root[data-ramadan][data-theme="light"]{--bg:#fbf5e6;--card:#fffdf7;--line:#e5d2a0;--soft:#f1e8fa;--accent:#4b2e83;--on:#fff;--hero:#1f1b4d;--heroFg:#fff;--heroGold:#ffd978}
 :root[data-ramadan][data-theme="dark"]{--bg:#14112b;--card:#1f1a40;--line:#4b4170;--soft:#2c2552;--accent:#e8bd57;--on:#1d1630;--hero:#2a2360;--heroFg:#fff;--heroGold:#ffd978}
@@ -179,7 +179,7 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
 </head><body>
 <main>
   <div id="deco" hidden aria-hidden="true"><svg viewBox="0 0 360 92" preserveAspectRatio="xMidYMid slice"><rect width="360" height="92" fill="#1f1b4d"/><g transform="translate(34 18) scale(1)"><path d="M0 -18 V0" stroke="#d9a93a" stroke-width="1.5" fill="none"/><circle cy="3" r="3" fill="none" stroke="#d9a93a" stroke-width="1.5"/><path d="M-9 14 Q0 2 9 14 Z" fill="#d9a93a"/><path d="M-9 14 L-13 28 L-8 42 H8 L13 28 L9 14 Z" fill="#ffd978" stroke="#b5851f" stroke-width="1.5"/><path d="M-4 14 L-6 28 L-3 42 M4 14 L6 28 L3 42 M0 14 V42" stroke="#b5851f" stroke-width="1" fill="none"/><path d="M-8 42 H8 L4 48 H-4 Z" fill="#d9a93a"/></g><g transform="translate(84 6) scale(0.7)"><path d="M0 -8 V0" stroke="#d9a93a" stroke-width="1.5" fill="none"/><circle cy="3" r="3" fill="none" stroke="#d9a93a" stroke-width="1.5"/><path d="M-9 14 Q0 2 9 14 Z" fill="#d9a93a"/><path d="M-9 14 L-13 28 L-8 42 H8 L13 28 L9 14 Z" fill="#ffd978" stroke="#b5851f" stroke-width="1.5"/><path d="M-4 14 L-6 28 L-3 42 M4 14 L6 28 L3 42 M0 14 V42" stroke="#b5851f" stroke-width="1" fill="none"/><path d="M-8 42 H8 L4 48 H-4 Z" fill="#d9a93a"/></g><g transform="translate(276 6) scale(0.7)"><path d="M0 -8 V0" stroke="#d9a93a" stroke-width="1.5" fill="none"/><circle cy="3" r="3" fill="none" stroke="#d9a93a" stroke-width="1.5"/><path d="M-9 14 Q0 2 9 14 Z" fill="#d9a93a"/><path d="M-9 14 L-13 28 L-8 42 H8 L13 28 L9 14 Z" fill="#ffd978" stroke="#b5851f" stroke-width="1.5"/><path d="M-4 14 L-6 28 L-3 42 M4 14 L6 28 L3 42 M0 14 V42" stroke="#b5851f" stroke-width="1" fill="none"/><path d="M-8 42 H8 L4 48 H-4 Z" fill="#d9a93a"/></g><g transform="translate(326 18) scale(1)"><path d="M0 -18 V0" stroke="#d9a93a" stroke-width="1.5" fill="none"/><circle cy="3" r="3" fill="none" stroke="#d9a93a" stroke-width="1.5"/><path d="M-9 14 Q0 2 9 14 Z" fill="#d9a93a"/><path d="M-9 14 L-13 28 L-8 42 H8 L13 28 L9 14 Z" fill="#ffd978" stroke="#b5851f" stroke-width="1.5"/><path d="M-4 14 L-6 28 L-3 42 M4 14 L6 28 L3 42 M0 14 V42" stroke="#b5851f" stroke-width="1" fill="none"/><path d="M-8 42 H8 L4 48 H-4 Z" fill="#d9a93a"/></g><path d="M180 14 a24 24 0 1 0 20 38 a19 19 0 1 1 -20 -38 Z" fill="#ffd978"/><path transform="translate(130 22) scale(1)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#ffe7a8"/><path transform="translate(146 56) scale(0.7)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#ffe7a8"/><path transform="translate(226 20) scale(0.8)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#ffe7a8"/><path transform="translate(240 52) scale(1)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#ffe7a8"/><path transform="translate(110 66) scale(0.6)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#ffe7a8"/><path transform="translate(204 30) scale(0.6)" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z" fill="#ffe7a8"/><text x="180" y="80" text-anchor="middle" fill="#ffe7a8" font-size="15" font-weight="700">رمضان كريم</text></svg></div>
-  <div class="top"><div id="yearBar"></div><button type="button" id="gear" aria-label="الإعدادات">⚙️</button><div id="ramadanBar" hidden></div></div>
+  <div class="top"><div id="yearBar"></div><button type="button" id="gear" aria-label="الإعدادات">⚙️</button><button type="button" id="ramadanBar" hidden></button></div>
   <header>
     <div class="grow"><h1>أوراد</h1><div class="mute" id="sumText"></div><div class="mute" id="status" role="status">بيحمّل بياناتك…</div></div>
     <div class="ring" id="ring" style="--p:0"><span id="pct">—</span></div>
@@ -258,6 +258,9 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
     <div class="card stack"><h2>نسخة احتياطية</h2><div class="mute">بياناتك على الجهاز ده بس. نزّل نسخة كل فترة.</div><div><button type="button" class="primary" id="backup">نزّل نسخة</button></div>
       <label>استرجاع من نسخة<input type="file" id="restore" accept=".json,application/json"></label>
       <div class="stack" id="restoreAsk" hidden><div id="restoreMsg"></div><div class="row"><button type="button" class="danger" id="restoreYes">أيوه استرجع</button><button type="button" id="restoreNo">إلغاء</button></div></div></div>
+    <div class="card stack"><h2>إضافة خطة جاهزة</h2><div class="mute">ملف خطة فيه أقسام وأوراد ومشاريع جاهزة. بيتضاف على اللي عندك ومبيمسحش حاجة.</div>
+      <label>اختار ملف الخطة<input type="file" id="planFile" accept=".json,application/json"></label>
+      <div class="stack" id="planAsk" hidden></div></div>
     <div class="card stack"><h2>ثبّته على التليفون</h2><div>أندرويد (Chrome): القائمة ⋮ ثم "إضافة إلى الشاشة الرئيسية".</div><div>آيفون (Safari): زرار المشاركة ثم "إضافة إلى الشاشة الرئيسية".</div></div>
     <div class="card stack"><h2>التاريخ الهجري</h2><div id="hijriNow"></div><div class="row"><button type="button" id="hMinus">يوم أقل</button><button type="button" id="hPlus">يوم زيادة</button></div><div class="mute">محسوب بتقويم أم القرى. عدّله لو الرؤية في مصر مختلفة.</div></div>
   </div>
@@ -314,11 +317,11 @@ button.qada{background:#f6e7a1;border-color:#d9bf4a;color:#4a3d00}
       <label>موعد ثابت (اختياري، امتحان أو تسليم)<input id="pExam" type="date"></label>
       <label id="pBeforeRow">أخلص قبل الموعد بكام يوم<input id="pBefore" type="number" min="0" max="365" inputmode="numeric" value="0"></label>
       <label>أيام احتياطي في الآخر<input id="pSpare" type="number" min="0" max="365" inputmode="numeric" value="0"></label>
-      <div class="stack"><div>أيام راحة (اختياري)</div><div class="chips" id="pRest"></div></div>
+      <div class="stack"><div>أيام الشغل (اضغط على اليوم عشان تشيله)</div><div class="chips" id="pRest"></div></div>
     </div>
     <label id="pUnitRow">الوحدة<input id="pUnit" type="text" maxlength="20" value="صفحة"></label>
     <label class="row" id="pAuxRow"><input type="checkbox" id="pAux"><span id="pAuxText">سجّل الدقايق كمان (للإحصائيات بس)</span></label>
-    <label id="pItemsRow">أجزاء بأسماء (اختياري، كل جزء في سطر، وممكن حجمه بعد =)<textarea id="pItems" rows="4" maxlength="3000" placeholder="جزء 1 = 20&#10;جزء 2 = 20"></textarea></label>
+    <label id="pItemsRow">قسّم المشروع لأجزاء (اختياري، كل جزء في سطر، وممكن حجمه بعد =)<textarea id="pItems" rows="4" maxlength="3000" placeholder="جزء 1 = 20&#10;جزء 2 = 20"></textarea></label>
     <label class="row"><input type="checkbox" id="pFollow" checked> الترتيب: الخطة تمشي مع تقدمي</label>
     <div class="mute" id="pPreview"></div><div class="alert card" id="pErr" hidden></div>
     <div class="row"><button class="primary grow">ابدأ</button><button type="button" id="pCancel">إلغاء</button></div>
@@ -754,7 +757,7 @@ function clean(h,id){
   const dates=a=>(Array.isArray(a)?a:[]).filter(isDay);
   const proj=(()=>{const p=h.proj;if(!p||!isDay(p.start)||!isDay(p.end))return null;const sched={};
     for(const k in p.sched||{})if(isDay(k)&&num(p.sched[k])>0)sched[k]=num(p.sched[k]);
-    return{goal:{title:String((p.goal&&p.goal.title)||'').slice(0,80),details:String((p.goal&&p.goal.details)||'').slice(0,400)},total2:num(p.total2),base:num(p.base),rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done),title:String(c.title||'').slice(0,80)})).slice(0,200),wk:Object.fromEntries(Object.entries(p.wk&&typeof p.wk==='object'?p.wk:{}).filter(([k,v])=>isDay(k)&&String(v||'').trim()).map(([k,v])=>[k,String(v).slice(0,200)]).slice(0,300)),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
+    return{goal:{title:String((p.goal&&p.goal.title)||'').slice(0,80),details:String((p.goal&&p.goal.details)||'').slice(0,400)},total2:num(p.total2),base:num(p.base),juz:!!p.juz,rest:(Array.isArray(p.rest)?p.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n)),follow:p.follow!==false,moved:num(p.moved),ext:num(p.ext),kind:p.kind==='exam'?'exam':'work',start:p.start,end:p.end,exam:isDay(p.exam)?p.exam:'',total:num(p.total),items:(Array.isArray(p.items)?p.items:[]).map(String).slice(0,200),sizes:(Array.isArray(p.sizes)?p.sizes:[]).map(num).slice(0,200),cycles:(Array.isArray(p.cycles)?p.cycles:[]).filter(c=>c&&isDay(c.start)&&isDay(c.end)).map(c=>({start:c.start,end:c.end,total:num(c.total),done:num(c.done),title:String(c.title||'').slice(0,80)})).slice(0,200),wk:Object.fromEntries(Object.entries(p.wk&&typeof p.wk==='object'?p.wk:{}).filter(([k,v])=>isDay(k)&&String(v||'').trim()).map(([k,v])=>[k,String(v).slice(0,200)]).slice(0,300)),spare:dates(p.spare),off:dates(p.off),sched,per:num(p.per),asked:isDay(p.asked)?p.asked:''}})();
   return{pri:[1,2,3,4].includes(Number(h.pri))?Number(h.pri):0,proj,aux:{on:!!(h.aux&&h.aux.on),goal:num(h.aux&&h.aux.goal),per:h.aux&&h.aux.per==='week'?'week':'day'},quests,hist,noAsk:!!h.noAsk,nudge:isDay(h.nudge)?h.nudge:'',bad:!!h.bad,size:Math.max(-6,Math.min(6,Math.round(Number(h.size))||0)),expect:Math.min(1440,num(h.expect)),fromGoal:!!h.fromGoal,icon:ICON_SET.includes(h.icon)?h.icon:'',steps:Array.isArray(h.steps)?h.steps.map(String).slice(0,20):[],end:isDay(h.end)?h.end:'',plan:Array.isArray(h.plan)?h.plan.filter(p=>Array.isArray(p)&&isDay(p[0])).map(p=>[p[0],num(p[1]),num(p[2])]):[],goal2:num(h.goal2),mode:['any','min','count'].includes(h.mode)?h.mode:'all',pick:[1,2,3,4,5,6,7].includes(h.pick)?h.pick:0,calMin:Math.min(1440,num(h.calMin)),calUntil:isDay(h.calUntil)?h.calUntil:'',calNote:String(h.calNote||''),cat:String(h.cat||''),name:String(h.name||''),type,goal,unit:String(h.unit||''),freq:[-1,1,2,3,4,5,6,7].includes(Number(h.freq))?Number(h.freq):0,color:COLORS[h.color]?Number(h.color):0,
     time:/^([01]\d|2[0-3]):[0-5]\d$/.test(h.time)?h.time:'',remind:!!h.remind,days:days.length?days:[0,1,2,3,4,5,6],created:isDay(h.created)?h.created:today(),order:num(h.order),
     timer:h.timer&&isDay(h.timer.day)?{start:num(h.timer.start),day:h.timer.day}:null,log};
@@ -795,6 +798,68 @@ function backupDue(){
 $('backupNow').onclick=()=>$('backup').click();
 $('backupLater').onclick=()=>setOpt('backupSnooze',add(today(),2));
 $('backupNever').onclick=()=>setOpt('noBackupAsk',true);
+/* a plan file adds sections, wirds and projects; nothing that is already here is touched */
+function buildProject(o){
+  const rest=new Set((Array.isArray(o.rest)?o.rest:[]).filter(n=>[0,1,2,3,4,5,6].includes(n))),total=Number(o.total)||0,per=Number(o.per)||0,start=o.start;
+  if(!isDay(start)||!(total>0)||!(per>0)||rest.size>=7)return null;
+  const items=(Array.isArray(o.items)?o.items:[]).slice(0,200).map(x=>String(x).slice(0,120));
+  const p={kind:'work',measure:'count',start,end:'',exam:'',total,total2:0,base:Math.max(0,Number(o.base)||0),items,sizes:items.map(()=>1),spare:[],off:[],rest:[...rest],follow:o.follow!==false,juz:!!o.juz,sched:{},per,asked:'',
+    goal:{title:String((o.goal&&o.goal.title)||'').slice(0,80),details:String((o.goal&&o.goal.details)||'').slice(0,400)}};
+  const n=Math.ceil(total/per-1e-9);let k=start,c=0;
+  for(let i=0;i<6000;i++,k=add(k,1))if(!rest.has(date(k).getDay())){c++;if(c>=n)break}
+  p.end=k;const all=projDays(p);p.off=all.filter(d=>rest.has(date(d).getDay()));
+  let left=total;all.filter(d=>!p.off.includes(d)).slice(0,n).forEach(d=>{const v=Math.min(per,num1(left));if(v>0){p.sched[d]=v;left=num1(left-v)}});
+  return p;
+}
+function planRows(file){
+  const have=new Set(ids().map(i=>habits[i].name)),rows=[];
+  for(const it of file.items.slice(0,40)){
+    if(!it||typeof it.name!=='string'||!it.name.trim())continue;
+    const name=it.name.trim().slice(0,80),all=[0,1,2,3,4,5,6];
+    let h,text,past=null;
+    if(it.kind==='project'){
+      const p=buildProject(it);if(!p)continue;
+      h={name,pri:0,type:'count',mode:'both',goal:1,goal2:1,unit:String(it.unit||'صفحة').slice(0,20),aux:{on:false,goal:0,per:'day'},freq:0,days:all,cat:'',color:0,created:p.start,order:0,end:p.end,icon:'📘',proj:p,log:{}};
+      text=fq(p.total)+' '+h.unit+' · '+fq(p.per)+' في اليوم · من '+short(p.start)+' لحد '+short(p.end);
+      if(it.past&&isDay(it.past.from)&&isDay(it.past.to))past={from:it.past.from,to:it.past.to,label:String(it.past.label||'علّم الأيام اللي فاتت تم؟').slice(0,160),on:true};
+    }else{
+      const type=['check','min','count','both'].includes(it.type)?it.type:'check';
+      h={name,pri:0,type,mode:'both',goal:Number(it.goal)||1,goal2:Number(it.goal2)||1,unit:String(it.unit||'').slice(0,20),aux:{on:false,goal:0,per:'day'},freq:0,days:Array.isArray(it.days)?it.days:all,cat:'',color:0,created:isDay(it.created)?it.created:today(),order:0,end:'',icon:'',steps:(Array.isArray(it.steps)?it.steps:[]).map(x=>String(x).slice(0,80)).slice(0,20),log:{}};
+      text='ورد يومي من '+short(h.created)+(h.steps.length?' · '+h.steps.length+' خطوات':'');
+    }
+    rows.push({name,cat:String(it.cat||'').slice(0,40),h,text,past,skip:have.has(name)});
+  }
+  return rows;
+}
+let planPending=null;
+function planShow(){
+  const box=$('planAsk');
+  if(!planPending){box.replaceChildren(el('div',{textContent:'الملف ده مش ملف خطة سليم.'}),btn('تمام',()=>{$('planFile').value='';box.hidden=true}));box.hidden=false;return}
+  const rows=planPending;
+  box.replaceChildren(el('strong',{textContent:'هيتضاف:'}),
+    ...rows.map(x=>el('div',{className:'stack'},el('div',{textContent:(x.cat?x.cat+' · ':'')+x.name+(x.skip?' (موجود بالفعل، مش هيتضاف)':'')}),el('div',{className:'mute',textContent:x.text}),
+      ...(x.past&&!x.skip?[(()=>{const box_=el('input',{type:'checkbox',checked:x.past.on});box_.onchange=()=>{x.past.on=box_.checked};return el('label',{className:'row'},box_,x.past.label)})()]:[]))),
+    el('div',{className:'row'},btn('ضيفهم',planAdd,'primary grow'),btn('إلغاء',()=>{planPending=null;$('planFile').value='';box.hidden=true})));
+  box.hidden=false;
+}
+function planAdd(){
+  if(!planPending)return;
+  const catId=(name,n)=>{if(!name)return'';let c=rawCats().find(x=>x.name===name&&!x.parent);if(!c){c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,4),name,color:(rawCats().length+n)%COLORS.length,parent:''};habits[CATS]={list:[...rawCats(),c]}}return c.id};
+  let n=0;
+  for(const x of planPending){
+    if(x.skip)continue;n++;
+    const h={...x.h,cat:catId(x.cat,n),order:Date.now()+n};
+    if(x.past&&x.past.on&&h.proj)for(const k in h.proj.sched)if(k>=x.past.from&&k<=x.past.to)h.log[k]={count:h.proj.sched[k],min:0,done:false,late:false,lateOn:'',note:'',steps:[]};
+    const id='h'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+n;
+    habits[id]=clean(h,id);
+  }
+  save();planPending=null;$('planFile').value='';$('planAsk').hidden=true;remember('اتضافت الخطة');render();
+}
+$('planFile').onchange=async()=>{
+  const f=$('planFile').files[0];if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||j.awradPlan!==1||!Array.isArray(j.items))throw 0;planPending=planRows(j);if(!planPending.length)throw 0}catch(e){planPending=null}
+  planShow();
+};
 $('restore').onchange=async()=>{
   const f=$('restore').files[0];if(!f)return;
   try{pending=parse(await f.text());$('restoreAsk').hidden=false;$('restoreMsg').textContent='هيتمسح اللي على الجهاز ده ويتحط مكانه اللي في النسخة. متأكد؟'}
@@ -807,7 +872,7 @@ $('restoreYes').onclick=()=>{if(!pending)return;habits=pending;migrate();save();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 /* open copies reload themselves when a newer version is published; data stays in this phone's storage */
-const VERSION='20';
+const VERSION='21';
 async function checkUpdate(){
   if(location.protocol.slice(0,4)!=='http')return;
   try{
@@ -838,12 +903,14 @@ function ramadan(){
   return ramadanCache;
 }
 const ramadanMode=()=>{const v=opt('ramadan')||'auto';return v==='on'||(v==='auto'&&ramadan().inside)};
+$('ramadanBar').onclick=()=>setOpt('ramadan',ramadanMode()?'off':'on');
 function ramadanUI(){
   const r=ramadan(),on=ramadanMode();
   $('deco').hidden=!on;document.documentElement.toggleAttribute('data-ramadan',on);
   $('ramadanBar').hidden=!r.known;
   const count=r.n===1?'يوم واحد':r.n===2?'يومين':r.n+(r.n<=10?' أيام':' يوم');
-  $('ramadanBar').textContent='🌙 فاضل '+count+(r.inside?' على انتهاء رمضان':' على رمضان');
+  $('ramadanBar').textContent='🌙 '+(on?'مود رمضان شغال · ':'')+'فاضل '+count+(r.inside?' على انتهاء رمضان':' على رمضان');
+  $('ramadanBar').setAttribute('aria-pressed',on);$('ramadanBar').title=on?'اضغط لإيقاف مود رمضان':'اضغط لتشغيل مود رمضان';
 }
 function applyLook(){
   const t=opt('theme')||'light';if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
@@ -1204,7 +1271,7 @@ function newCycle(id,o){
   Object.assign(p.sched,dist(total,use));h.end=end;h.created=start;save(id);render();return'';
 }
 function cycleUI(id,h){
-  const p=h.proj,inp=(ph,ty)=>el('input',{type:ty||'text',placeholder:ph,inputMode:ty?undefined:'decimal'}),gt=inp('هدف الدورة (مثلاً: مراجعة سورة كذا)'),gd=inp('تفاصيل الهدف (اختياري)'),total=inp('الكمية الكلية'),from=inp('من رقم'),to=inp('إلى رقم'),start=inp('','date'),end=inp('','date'),per=inp('أو: الكمية في اليوم'),items=el('textarea',{rows:3,placeholder:'أجزاء بأسماء (اختياري)، كل جزء في سطر'}),err=el('div',{className:'mute'});
+  const p=h.proj,inp=(ph,ty)=>el('input',{type:ty||'text',placeholder:ph,inputMode:ty?undefined:'decimal'}),gt=inp('هدف الدورة (مثلاً: مراجعة سورة كذا)'),gd=inp('تفاصيل الهدف (اختياري)'),total=inp('الكمية الكلية'),from=inp('من رقم'),to=inp('إلى رقم'),start=inp('','date'),end=inp('','date'),per=inp('أو: الكمية في اليوم'),items=el('textarea',{rows:3,placeholder:'قسّم المشروع لأجزاء (اختياري)، كل جزء في سطر'}),err=el('div',{className:'mute'});
   start.value=add(p.end,1)>today()?add(p.end,1):today();end.value=add(start.value,6);
   const go=btn('ابدأ الدورة',()=>{const e=newCycle(id,{total:amount(total.value),start:start.value,end:end.value,per:amount(per.value),items:items.value,from:amount(from.value),to:amount(to.value),gt:gt.value,gd:gd.value});if(e)err.textContent=e},'primary');
   return[el('div',{className:'mute',textContent:'بتبدأ نفس المشروع من الأول بنفس الاسم والقسم والوحدة والراحة، والدورة القديمة بتتحفظ.'}),gt,gd,total,el('div',{className:'row'},from,to),el('label',{},el('span',{textContent:'من يوم'}),start),el('label',{},el('span',{textContent:'لحد يوم'}),end),per,items,go,err];
@@ -1219,6 +1286,7 @@ function editDay(id,k,v){
   if(v>0){p.off=p.off.filter(x=>x!==k);p.sched[k]=v}else{delete p.sched[k];if(!p.off.includes(k))p.off.push(k)}
   rebalance(id,k);save(id);render();
 }
+const juzOf=n=>n<2?1:Math.min(30,Math.floor((n-2)/20)+1);
 function lessonsFor(h,k){
   const p=h.proj;if(!p||!(p.sched[k]>0))return'';
   let start=0;
@@ -1227,7 +1295,7 @@ function lessonsFor(h,k){
   const n=p.sched[k],end=start+n;let names='',plain=true;
   if(p.items.length){let acc=0;const out=[];p.items.forEach((name,i)=>{const sz=p.sizes[i]>0?p.sizes[i]:1,lo=acc,hi=acc+sz;acc=hi;if(sz!==1)plain=false;if(hi>start+1e-6&&lo<end-1e-6)out.push(name)});names=out.join('، ')}
   let range='';
-  if(h.type!=='min'&&(!names||!plain)){const from=Math.floor(start+1e-6)+1+(p.base||0),to=Math.floor(end+1e-6)+(p.base||0);range=to>from?'من '+from+' إلى '+to:'رقم '+from}
+  if(h.type!=='min'&&(!names||!plain)){const from=Math.floor(start+1e-6)+1+(p.base||0),to=Math.floor(end+1e-6)+(p.base||0);range=to>from?'من '+from+' إلى '+to:'رقم '+from;if(p.juz){const a=juzOf(from),b=juzOf(Math.max(from,to));range+=' · الجزء '+(a===b?a:a+' و'+b)}}
   return [names,range].filter(Boolean).join(' · ');
 }
 function carryUI(id,h){
@@ -1318,7 +1386,9 @@ function projPlan(p){
   p.spare=all.slice(all.length-spareN);p.off=all.filter(k=>pRest.has(date(k).getDay()));
   const use=all.filter(k=>!p.off.includes(k)&&!p.spare.includes(k));
   if(!use.length)return'مفيش أيام شغل في المدة دي. قلل أيام الراحة أو الاحتياطي.';
-  p.sched=dist(p.total,use);p.per=p.perGiven||Math.ceil(p.total/use.length*100)/100;p.use=use.length;return'';
+  if(p.perGiven>0){const n=Math.ceil(p.total/p.perGiven-1e-9);let left=p.total;p.sched={};use.slice(0,n).forEach(k=>{const v=Math.min(p.perGiven,num1(left));if(v>0){p.sched[k]=v;left=num1(left-v)}})}
+  else p.sched=dist(p.total,use);
+  p.per=p.perGiven||Math.ceil(p.total/use.length*100)/100;p.use=use.length;return'';
 }
 function projUI(){
   const ed=projEditing?habits[projEditing]:null,ms=$('pMeasure').value,min=ed?ed.type==='min':ms==='min',both=ed?ed.type==='both':ms==='both'||ms==='any';
@@ -1328,7 +1398,7 @@ function projUI(){
   if(ed){$('pPreview').textContent='';return}
   const fixed=isDay($('pExam').value);
   $('pEndRow').hidden=$('pPerRow').hidden=fixed;$('pBeforeRow').hidden=!fixed;
-  $('pRest').replaceChildren(...DAYS.map(([n,l])=>{const b=btn(l,()=>{pRest.has(n)?pRest.delete(n):pRest.add(n);projUI()});b.setAttribute('aria-pressed',pRest.has(n));return b}));
+  $('pRest').replaceChildren(...DAYS.map(([n,l])=>{const b=btn(l,()=>{pRest.has(n)?pRest.delete(n):pRest.add(n);projUI()});b.setAttribute('aria-pressed',!pRest.has(n));return b}));
   const p=projDraft(),e=projPlan(p),unit=min?'دقيقة':$('pUnit').value.trim()||'صفحة';
   $('pPreview').textContent=e?e:p.use+' يوم شغل · حوالي '+fq(p.per)+' '+unit+' في اليوم'+(both?' و'+fq(num1(p.per*p.total2/p.total))+' دقيقة':'')+(p.spare.length?' · وآخر '+p.spare.length+' احتياطي':'')+' · هتخلص '+greg(p.end);
 }
@@ -1639,7 +1709,7 @@ const HELP=[['➕ زرار +','"ورد" لحاجة متكررة، و"مهمة" �
   ['📥 المخزن','أي فكرة سجلها وارجعلها بعدين.'],
   ['💾 بياناتك','محفوظة على جهازك بس. نزّل نسخة احتياطية من الإعدادات كل فترة.']];
 $('help').replaceChildren(...HELP.map(([t,text])=>el('div',{},el('b',{textContent:t}),el('div',{className:'mute',textContent:text}))));
-const NEWS=[['النسخة 20',['هدف مكتوب لكل أسبوع جوه المشروع (من خطة المشروع).','لو الهدف اتحقق بالتايمر في يوم فات، بيسألك قضاء ولا في وقته.']],
+const NEWS=[['النسخة 21',['أضفنا "إضافة خطة جاهزة" من الإعدادات: ملف فيه أقسام وأوراد ومشاريع بتتضاف على اللي عندك من غير ما تمسح حاجة.','المشروع: اختار أيام الشغل بدل أيام الراحة، والكمية اللي بتكتبها في اليوم بتتحسب زي ما هي (10 صفحات يعني 10).','مشاريع المصحف بتعرض رقم الجزء جنب الصفحات.','مود رمضان بقى زرار فوق بيتفعل ويتلون، والأوسمة اتشالت، و"أجزاء بأسماء" بقت "قسّم المشروع لأجزاء".']],['النسخة 20',['هدف مكتوب لكل أسبوع جوه المشروع (من خطة المشروع).','لو الهدف اتحقق بالتايمر في يوم فات، بيسألك قضاء ولا في وقته.']],
   ['النسخة 19',['الأولويات الأربعة (مهم/عاجل) للورد والمهمة والمشروع، وفلتر، وشاشة "المصفوفة" في المتابعة.','أهداف أي فترة (الأسبوع ده أو الجاي أو من يوم لأي يوم) محسوبة من أورادك، وفي الإحصائيات والـ PDF.','خانات الشهر بتتعلّم بالضغط، و−1 و−5 د، ولما تعلّم "تم" على ورد بكمية بيسألك إيه اللي تم.','أعلى الصفحة: الدرجة والتقييم في صف واحد، والتنبيهات في زرار واحد.']],
   ['النسخة 18',['المشروع: الكسور بتتحسب صح (2.5 مش 3)، وتعديل المشروع بيفتح فورم المشروع نفسه.','القياس بالعدد أو الدقايق أو الاتنين معًا أو أي واحد منهم، زي الورد.','من رقم لرقم (مثلاً صفحة 41 لـ 160) والكارت يكتب النهارده من كام لكام.','هدف المشروع باسم وتفاصيل، ولكل دورة هدفها.']],
   ['النسخة 17',['تنبيه نسخة احتياطية: لو عدّى أسبوع من آخر نسخة بيفكرك تنزّلها (أو بعد يومين، أو متفكرنيش).']],
@@ -1879,11 +1949,6 @@ function renderSummary(){
   parts.push(...insights(all));
   const line=sentence(all);if(line)parts.push(el('div',{className:'card',textContent:line}));
   if(all.length)parts.push(heatmap(all));
-  if(optOn('badges')&&all.length){
-    const rows=all.filter(i=>habits[i].freq===0).map(i=>{const best=longest(habits[i]),got=[7,30,100].filter(n=>best>=n);
-      return el('div',{className:'row'},el('strong',{className:'grow',textContent:label(habits[i])}),el('span',{textContent:got.length?got.map(n=>'🏅'+n).join(' '):'باقي '+(7-best)+' لأول وسام'}))});
-    if(rows.length)parts.push(card0('الأوسمة (7 و30 و100 يوم متتالي)',...rows));
-  }
   const moods=(habits[MOODS]||{}).days||{};
   if(optOn('mood')&&Object.keys(moods).length){
     const rows=[['التقييم','عدد الأيام','متوسط الالتزام']];
@@ -2034,12 +2099,11 @@ function renderOne(){
 function renderSettings(){
   $('looks').replaceChildren(
     el('div',{textContent:'المظهر'}),seg([['light','أبيض'],['dark','ليلي'],['system','حسب التليفون']],opt('theme')||'light',v=>setOpt('theme',v)),
-    el('div',{textContent:'مود رمضان'}),seg([['auto','تلقائي في رمضان'],['on','شغال'],['off','مقفول']],opt('ramadan')||'auto',v=>setOpt('ramadan',v)),
     stepper('حجم الأوراد',cardStep(),d=>setOpt('cardStep',clampStep(cardStep()+d))),
     stepper('حجم الخط',opt('fontStep')||0,d=>setOpt('fontStep',clampStep((opt('fontStep')||0)+d))),
     el('div',{className:'mute',textContent:'ولو عايز تغير ورد لوحده: اضغط عليه ضغطة مطولة.'}),
     ...[['noLate','اسألني: في وقتها ولا قضاء؟']].map(([k,l])=>{const box=el('input',{type:'checkbox',checked:!opt(k)});box.onchange=()=>setOpt(k,!box.checked);return el('label',{className:'row'},box,l)}),
-    ...[['mood','تقييم اليوم'],['cheer','رسالة التشجيع'],['badges','الأوسمة']].map(([k,l])=>{const box=el('input',{type:'checkbox',checked:optOn(k)});box.onchange=()=>setOpt(k,box.checked);return el('label',{className:'row'},box,l)}));
+    ...[['mood','تقييم اليوم'],['cheer','رسالة التشجيع']].map(([k,l])=>{const box=el('input',{type:'checkbox',checked:optOn(k)});box.onchange=()=>setOpt(k,box.checked);return el('label',{className:'row'},box,l)}));
   $('hijriNow').textContent=hijri(today());
   $('setInstall').hidden=installed();
 }
